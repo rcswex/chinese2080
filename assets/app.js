@@ -1,0 +1,463 @@
+(()=>{'use strict';
+const D=window.D,TU=window.TU||{},LOCAL=location.protocol==='file:';
+const C=Object.fromEntries(D.cards.map(c=>[c.no,c]));
+const main=document.getElementById('main'),live=document.getElementById('live');
+let off=[];                                   // 换页时要停的东西
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const HAN=/[\u3400-\u9fff\u{20000}-\u{323af}]/u;
+
+/* 造元素：h('div.card',{},...) 。文字一律走 textContent */
+function h(tag,at,...kids){
+ const [t,...cls]=tag.split('.'),e=document.createElement(t||'div');
+ if(cls.length)e.className=cls.join(' ');
+ for(const [k,v] of Object.entries(at||{})){
+  if(v==null||v===false)continue;
+  if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+  else if(k==='style')e.style.cssText=v; else if(k==='value')e.value=v; else e.setAttribute(k,v===true?'':v)}
+ for(const k of kids.flat(9))if(k!=null&&k!==false)e.append(k);
+ return e}
+const later=(f,ms)=>{const t=setTimeout(f,ms);off.push(()=>clearTimeout(t));return t};
+const tell=s=>{live.textContent='';setTimeout(()=>live.textContent=s,30)};
+
+/* 图：网上按 tu/list.js；本机打开时直接看旁边的“图”文件夹。没有就留空位 */
+const SI=D.si,HJ=SI.home;
+const seen={},REDO={A3:4,A5:2,A7:2,A9:2,A14:2,A15:2,B3:2,B16:2}; /* 等重画的：号数不到就先留空位 */
+function find(no){
+ return seen[no]||(seen[no]=new Promise(ok=>{
+  const list=TU[no]?['tu/'+TU[no]]:LOCAL?[6,5,4,3,2].map(n=>`../图/${no}_${n}.png`).concat(REDO[no]?[]:['png','jpg','jpeg','webp'].map(x=>'../图/'+no+'.'+x),no==='街口'?['../图/试画/甲.png']:[]):[];
+  const go=()=>{const u=list.shift();if(!u)return ok(null);const i=new Image;i.onload=()=>ok(u);i.onerror=go;i.src=u};go()}))}
+const clean=s=>s.replace(/[：，。]$/,'');
+function pic(c,ar,eager){
+ const q=c.big||c.n,n=[...q].length,box=h('div.pic.c-'+c.c,{style:ar?`--ar:${ar}`:''},
+  h('div.slot',{},h('i',{'aria-hidden':'true'},'＊'),h('q',{class:n>16?'s':n>8?'m':''},segs(q))),h('div.slot',{style:'display:block;padding:0'},h('small',{},'图还在画')));
+ if(HJ[c.no]){box.classList.add('hua');box.replaceChildren(WO.draw(HJ[c.no].length>2?(c.no==='B38'?['狗','马','牛']:['鸡','熊']):HJ[c.no],c.alt))} /* 图没到，先用自己画的 */
+ find(c.no).then(u=>{if(u)box.replaceChildren(h('img',{src:u,alt:c.alt,loading:eager?null:'lazy',decoding:'async'}));
+  if(u&&eager&&c.no==='B16'){const l=floor();box.append(l);l.go(7)}
+  if(u&&eager&&c.no==='B43')box.append(mkYan().el);if(u&&eager&&c.no==='B46')box.append(PING())}); /* 新图里那片光是空的，数字投进去 */
+ return box}
+const segs=s=>(s.match(/[^，。？！]+[，。？！”]*/g)||[s]).map(t=>h('span.seg',{},t));
+const ratio=c=>c.r.replace(':','/');
+
+/* 对话 */
+function said(t){if(t.includes('𬽥')){const [a,b]=t.split('𬽥');return [...said(a),h('span.zz',{role:'img','aria-label':'单人旁，右边一个下'},h('i',{},'亻'),h('i',{},'下')),...said(b)]}const o=[];let r=/（[^）]*）/g,i=0,m;while(m=r.exec(t)){if(m.index>i)o.push(t.slice(i,m.index));o.push(h('em',{},m[0]));i=m.index+m[0].length}if(i<t.length)o.push(t.slice(i));return o}
+function one(b,first){
+ if(b.k==='d')return h('div.bub'+(b.w===first?'':'.me'),{},h('small',{},b.w),h('div',{},said(b.t)));
+ if(b.k==='q')return h('p.quo',{},b.t);
+ if(b.k==='h')return h('h3',{},b.t);
+ if(b.k==='p')return h('p.tell',{},b.t);
+ return null}
+const all=bs=>{const f=(bs.find(b=>b.k==='d')||{}).w;return h('div.talk',{},bs.map(b=>one(b,f)))};
+function talk(bs,done){
+ const f=(bs.find(b=>b.k==='d')||{}).w,box=h('div.talk',{'aria-live':'polite'});let i=0;
+ const btn=h('button.go.next',{type:'button',onclick:step},'接着听');
+ function step(){box.append(one(bs[i++],f)||'');if(i>=bs.length){btn.remove();done&&done()}}
+ step();if(i<bs.length&&bs[0].k==='p')step();
+ return [box,i<bs.length?btn:null]}
+const more=(bs,t)=>bs&&bs.length?h('div.more',{},h('h3',{},t||'书里这样写'),all(bs)):null;
+
+/* 各种体验 */
+const X={
+hear(x){
+ const inp=h('input',{type:'text',maxlength:60,value:x.ask[0],'aria-label':'您要说的话'}),ears=h('div.ears',{'aria-live':'polite'});
+ const kids=[['玲玲',D.ling,'七岁，384个字'],['俊宇',D.yu,'八岁，512个字']],last={};
+ function answer(who,tab,s){
+  const have=[...new Set([...s].filter(c=>HAN.test(c)&&tab.includes(c)))].filter(c=>!'的了是我你不在有'.includes(c));
+  let best=[],top=0;
+  for(const l of D.lines[who]){let p=0;for(const c of have)if(l[0].includes(c))p+=1;p/=Math.sqrt([...l[0]].length+4);if(p>top+1e-9){top=p;best=[l]}else if(p&&Math.abs(p-top)<1e-9)best.push(l)}
+  if(!best.length)best=who==='玲玲'?D.lines[who].filter(l=>/什么|呢？/.test(l[0])):D.lines[who].filter(l=>/什么|？/.test(l[0]));
+  const pool=best.filter(l=>l!==last[who]);return last[who]=(pool.length?pool:best)[Math.random()*(pool.length||best.length)|0]}
+ function hear(){
+  const s=inp.value.trim();if(!s)return;let sum=[];
+  ears.replaceChildren(...kids.map(([who,tab,note])=>{
+   let n=0,k=0;const line=h('p.heard',{},[...s].map(c=>{if(!HAN.test(c))return c;n++;if(tab.includes(c))return c;k++;return h('s',{style:`animation-delay:${k*70}ms`},'＊')}));
+   const a=answer(who,tab,s);sum.push(who+'听见：'+line.textContent);
+   return h('div.ear',{},h('h3',{},who,h('small',{},note)),line,
+    h('p',{},!n?'这一句里没有汉字。':k===0?'一个字也没有少。':k===n?'一个字也没有听见。':`${n}个字，${k}个是星。`),
+    h('p.ans',{},h('small',{},`在书里，${who}说过`),h('b',{},a[0]),h('small',{},`《${a[1]}》`)))}))}
+ hear();
+ return [h('p.lead',{},'说句话给两个孩子听。他们的字库里没有的字，听见的是一颗星。'),
+  h('form.ask',{onsubmit:e=>{e.preventDefault();hear()}},inp,h('button.go',{},'说')),
+  h('div.chips',{},x.ask.map(t=>h('button.pill',{type:'button',onclick:()=>{inp.value=t;hear()}},t))),ears,more(x.more)]},
+talk:x=>[x.lead&&h('p.lead',{},x.lead),talk(x.b),x.link&&h('p',{style:'margin-top:26px'},h('a',{href:'#/'+x.link[0]},x.link[1]))],
+flip:x=>[x.lead&&h('p.lead',{},x.lead),flips(x.rows),more(x.after)],
+same(x){
+ const box=h('div.talk',{'aria-live':'polite'}),inp=x.free&&h('input',{type:'text',maxlength:60,placeholder:'您说','aria-label':'您要说的话'});let n=0;
+ const say=t=>{t=t.trim();if(!t)return;box.append(h('div.bub.me',{},h('small',{},'您'),h('div',{},t)));
+  const a=(x.special||{})[t]||x.ans;later(()=>{box.append(/^（/.test(a)?h('p.tell',{},a):h('div.bub',{},h('small',{},x.who),h('div',{},a)));while(box.children.length>8)box.firstChild.remove()},calm?0:n++?450:700)};
+ return [h('p.lead',{},x.lead),inp&&h('form.ask',{onsubmit:e=>{e.preventDefault();say(inp.value);inp.value='';inp.focus()}},inp,h('button.go',{},'说')),
+  h('div.chips',{},x.chips.map(t=>h('button.pill',{type:'button',onclick:()=>say(t)},t))),box,more(x.after)]},
+glow(x){
+ const b=h('button.bug',{type:'button',onclick(){b.classList.remove('lit');void b.offsetWidth;b.classList.add('lit');if(!shy&&!calm)later(()=>{b.classList.remove('lit');void b.offsetWidth;b.classList.add('lit')},1500);shy=1;later(()=>shy=0,2600)}},'点头');let shy=0;
+ return [h('div.night',{},b),h('p.lead',{style:'margin-top:20px'},x.note[0].t),h('h3',{style:'margin-top:34px'},'虫人用得勤的几个字'),flips(x.rows)]},
+hold(x){
+ const w=h('span.heel',{'aria-hidden':'true'},'舞'),end=h('p.quo',{style:'visibility:hidden'},x.end),b=h('button.go',{type:'button',onclick(){w.classList.toggle('down');const d=w.classList.contains('down');end.style.visibility=d?'':'hidden';b.textContent=d?'再提起来':x.say;if(d)tell(x.end)}},x.say);
+ return [all(x.before),h('div',{},w),end,b,more(x.after)]},
+piano(x){
+ const N=[48,55,60,64,67,72,67,64,45,52,57,60,64,69,64,60,41,48,53,57,60,65,60,57,43,50,55,59,62,67,62,59],keys=h('div.keys',{'aria-hidden':'true'},Array.from({length:16},(_,i)=>h('i',{style:`--h:${34+Math.round(50*Math.abs(Math.sin(i*1.7+1)))+12}%`})));
+ let ac,run=0,i=0,gap=.24,goal=.24,sleep=0,t;
+ const st=h('p.count',{'aria-live':'polite'},'');
+ function beat(){if(!run)return;const n=N[i++%N.length],now=ac.currentTime+.02,g=ac.createGain(),v=sleep?.1:.2;
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(v,now+.012);g.gain.exponentialRampToValueAtTime(.0006,now+(sleep?2.4:1.5));g.connect(ac.destination);
+  [[1,'triangle',1],[2,'sine',.35],[3,'sine',.1]].forEach(([m,ty,a])=>{const o=ac.createOscillator(),q=ac.createGain();o.type=ty;o.frequency.value=440*2**((n-69)/12)*m;q.gain.value=a;o.connect(q);q.connect(g);o.start(now);o.stop(now+2.6)});
+  const k=keys.children[(n-41)%16];k.classList.add('on');setTimeout(()=>k.classList.remove('on'),170);
+  gap+=(goal-gap)*.18;t=setTimeout(beat,gap*1000)}
+ const kid=h('button.pill',{type:'button',disabled:true,onclick(){sleep=!sleep;goal=sleep?.62:.24;kid.textContent=sleep?'孩子醒了':'第三排有个孩子睡着了';st.textContent=sleep?'慢下来了。':'又快了。'}},'第三排有个孩子睡着了');
+ const b=h('button.go',{type:'button',onclick(){run=!run;b.textContent=run?'停':'弹';kid.disabled=!run;if(run){ac=ac||new (window.AudioContext||window.webkitAudioContext);ac.resume();beat()}else clearTimeout(t)}},'弹');
+ off.push(()=>{run=0;clearTimeout(t);ac&&ac.close()});
+ return [h('p.lead',{},'会出声。先请他弹，弹着弹着，看一眼第三排。'),keys,h('div.chips',{},b,kid),st,h('div.more',{},h('h3',{},'散了场，有人到后台来问'),talk(x.b))]},
+pages(x){
+ const lou=x.lou&&floor(),pan=lou&&h('div.jing',{},lou);
+ const dots=h('div.dots',{}),pg=h('div.page',{'aria-live':'polite'});let at=0;
+ const prev=h('button.pill',{type:'button',onclick:()=>go(at-1)},'上一'+x.unit),next=h('button.go',{type:'button',onclick:()=>go(at+1)},'下一'+x.unit);
+ x.pages.forEach((p,i)=>dots.append(h('button',{type:'button',onclick:()=>go(i)},x.line?p.h:String(i+1))));
+ function go(i){at=Math.max(0,Math.min(x.pages.length-1,i));const p=x.pages[at];
+  [...dots.children].forEach((b,j)=>j===at?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
+  pg.replaceChildren(h('h3',{},p.h+(p.sub?'，'+p.sub:'')),...(p.big?[h('p.big',{},p.big)]:[]),all(p.b),...(p.note&&p.note.length?[h('details',{},h('summary',{},'注'),all(p.note))]:[]),...(at===x.pages.length-1&&x.end?[h('div.more',{},x.end.map(b=>one(b)))]:[]));
+  if(lou){const n=x.lou[p.h];pan.hidden=!n;if(n)lou.go(n)}
+  prev.disabled=!at;next.disabled=at===x.pages.length-1}
+ go(0);return [x.lead&&h('p.lead',{},x.lead),dots,pan||null,pg,h('div.steps',{},prev,next)]},
+parrot(x){
+ const inp=h('input',{type:'text',maxlength:12,value:'水','aria-label':'考牠的字'}),w=h('div.word',{}),b=h('p.count',{'aria-live':'polite'});
+ const go=()=>{const cs=[...inp.value].filter(c=>HAN.test(c));if(!cs.length){w.textContent='';b.textContent='（偏着头，等你写一个汉字。）';return}
+  const bad=cs.filter(c=>{const p=c.codePointAt(0);return !(p>=0x4e00&&p<=0x9fff)});w.replaceChildren(...cs.map(c=>bad.includes(c)?h('s',{},c):h('span',{},c)));
+  b.textContent=bad.length?'鹦鹉华：'+x.no:'鹦鹉华：（都念出来了。）'};go();
+ return [h('p.lead',{},x.lead),h('form.ask',{onsubmit:e=>{e.preventDefault();go()}},inp,h('button.go',{},'考牠')),h('div.chips',{},x.chips.map(t=>h('button.pill',{type:'button',onclick:()=>{inp.value=t;go()}},t))),w,b,more(x.after)]},
+cats(x){
+ const K=[['猫','没有接字。牠就是猫。','牠'],['人猫','猫，接了字，会讲话。','牠'],['猫人','人，转了猫，还是人形。','她、他'],['AI猫','做出来的猫，也会讲话。','它']],o=h('div',{'aria-live':'polite',style:'min-height:130px'}),bs=K.map((k,i)=>h('button.pill',{type:'button','aria-pressed':'false',onclick(){bs.forEach(b=>b.setAttribute('aria-pressed',b===bs[i]));o.replaceChildren(h('p.quo',{style:'margin-top:20px'},k[1]),h('p',{},'写作“'+k[2]+'”。'),...(i===3?[all(x.joke)]:[]))}},k[0]));
+ bs[0].click();return [h('p.lead',{},x.lead),h('div.catset',{},bs),o,more(x.b,'听见“令人喷饭”')]},
+guess(x){
+ const v=h('b',{},'五成'),r=h('input',{type:'range',min:0,max:10,value:5,'aria-label':'几成是肚子',oninput(){v.textContent=N[r.value]+(r.value==0?'':'成')}}),N=['一点也不是','一','二','三','四','五','六','七','八','九','十'],o=h('div',{'aria-live':'polite'});
+ const b=h('button.go',{type:'button',onclick(){const d=Math.abs(r.value-x.ans);b.remove();r.disabled=true;o.append(h('p.count',{},d===0?'跟译人一样。':d<3?'差一点。':'差得远。'),...talk(x.b).filter(Boolean))}},'请译人看');
+ return [h('p.lead',{},x.lead),h('div.knobs',{},h('label',{},r,v)),h('p',{},b),o]},
+tou:x=>projector(),
+person(x){
+ const s=h('div.shi',{},'师父'),n=h('div.night.gone',{},s),st=h('p.count',{'aria-live':'polite'},'投屏');let on=1;
+ const b=h('button.go',{type:'button',onclick(){on=!on;s.classList.toggle('x',!on);st.textContent=on?'投屏':'终投';b.textContent=on?'送他走':'请他来'}},'送他走');s.classList.add('gone');
+ return [h('p.lead',{},'虚人来，叫投屏。虚人不见了，叫终投。'),n,st,b,h('div.more',{},h('h3',{},'他走了以后'),talk(x.b)),h('div.more',{},h('h3',{},'虚人怎么动'),flips(x.rows.map(r=>[r[0],r[2],'从前：'+r[1]])))]},
+bu:x=>[h('p.lead',{},'一份算寿数的报告，竖着写，从右往左读。看不懂不要紧，桌上的圆座会译。'),h('div.vert',{tabindex:'0'},x.v.map(l=>h('p',{},l))),talk(x.b),h('p',{style:'color:var(--sub)'},'这是编的，不是看病的建议。')],
+touch(x){
+ const o=h('p.count',{'aria-live':'polite'},'伸手。');let n=0;
+ const w=h('button.wallx',{type:'button','aria-label':'一面墙，左半边是实的，右半边是虚的',onclick(e){const b=w.getBoundingClientRect(),px=e.clientX?e.clientX-b.left:b.width*.75,py=e.clientX?e.clientY-b.top:b.height/2;
+  if(px<b.width/2){o.textContent='凉的，硬的。这一半是砖。';return}
+  const r=x.rows[Math.min(n++,3)];const s=h('span',{style:`left:${px}px;top:${py}px`});w.append(s);setTimeout(()=>s.remove(),1200);o.textContent=`${r[0]}：${r[1]}。${r[2]}。`}});
+ return [h('p.lead',{},'左半边是砌的，右半边是投出来的。两边都摸一摸，右边多摸几下。'),w,o,more(x.b)]},
+hall:x=>null,
+discs(x){
+ const o=h('div',{'aria-live':'polite',style:'min-height:110px'}),bs=x.d.map((d,i)=>h('button.disc',{type:'button','aria-pressed':'false',onclick(){bs.forEach(b=>b.setAttribute('aria-pressed',b===bs[i]));o.replaceChildren(h('p.quo',{style:'margin-top:20px'},d[1]),d[2]?h('a',{href:'#/'+d[2]},d[3]):'')}},h('span',{},d[0]),h('i',{})));
+ return [h('p.lead',{},'一只装人，一只装物，一只装景。点一只看看。'),h('div.discs',{},bs),o]},
+to:x=>x.to==='B1'?[h('p.lead',{},x.lead),projector('B11')]:null,
+ge(x){
+ const S=[['满格',null],['512格',D.yu],['384格',D.ling]],o=h('div',{'aria-live':'polite'}),v=h('b',{},''),r=h('input',{type:'range',min:0,max:2,value:0,'aria-label':'格数',oninput:go});
+ function go(){const [n,t]=S[r.value];v.textContent=n;o.replaceChildren(...x.lines.map(l=>h('p.heard',{},[...l].map(c=>t&&HAN.test(c)&&!t.includes(c)?h('s',{},'＊'):c))))}
+ go();return [h('p.lead',{},x.lead),h('div.knobs',{},h('label',{},r,v)),o,more(x.b)]},
+ban:x=>banji(),chuang:x=>chuang(),fly:x=>fly(),yan:x=>yan(),duo:x=>duo(),
+jia:(x,no)=>[h('p.lead',{},no==='B38'||no==='B40'?'一家一家敲门。这一家叫什么，只许他自己说。':'敲敲门，问问这一家叫什么。'),jia(HJ[no])],
+lamps(x){
+ const c=h('p.count',{'aria-live':'polite'},'还没有人醒。'),bs=[];let n=0;
+ const lit=b=>{if(b.classList.contains('lit'))return;b.classList.add('lit');b.setAttribute('aria-pressed','true');n++;c.textContent=n===bs.length?x.all:`亮了${n}盏。`};
+ for(let i=0;i<40;i++){const b=h('button',{type:'button','aria-label':`第${i+1}户`,'aria-pressed':'false',onclick(){lit(b);const dark=bs.filter(q=>!q.classList.contains('lit'));for(let k=0;k<3&&dark.length;k++){const q=dark.splice(Math.random()*dark.length|0,1)[0];later(()=>lit(q),calm?0:350+k*380)}}},x.one);bs.push(b)}
+ return [h('p.lead',{},x.lead),h('div.block',{},bs),c,more(x.b)]}
+};
+const flips=rows=>h('div.flips',{},rows.map(r=>{let on=false;const b=h('button.flip',{type:'button','aria-expanded':'false',onclick(){on=!on;b.setAttribute('aria-expanded',on);draw()}});const draw=()=>b.replaceChildren(...(on?[h('small',{},r[0]),h('b',{},r[1]),...(r[2]?[h('small',{},r[2])]:[])]:[h('b',{},r[0])]));draw();return b}));
+
+/* 图下的对话，和它通到的材料 */
+const mats=m=>h('p.mats',{},m.map(t=>h('a.pill',{href:'#/hua/'+encodeURIComponent(t)},'《'+t+'》')));
+const lines=c=>{const f=c.d[0].w;return h('div.talk',{},c.d.map(b=>one(b,f)))};
+const lines0=c=>c.d.length?[lines(c),c.s?h('p.from',{},'话出自'+c.s):null]:null;
+const cap=c=>c&&(c.d.length||c.m.length)?h('div.cap',{},lines0(c),c.m.length?[h('p.into',{},'进入材料'),mats(c.m)]:null):null;
+function table(r){const [a,...b]=r;return h('div.tb',{tabindex:'0',role:'region','aria-label':'表格，可以左右滑'},h('table',{},h('thead',{},h('tr',{},a.map(c=>h('th',{scope:'col'},c)))),h('tbody',{},b.map(q=>h('tr',{},q.map(c=>h('td',{},c)))))))}
+
+/* 居所 */
+const door=k=>SI.wo.find(w=>w.k===k);
+let tea={};                                   // 夸过人家的窝，下回就没有茶了
+function talkWo(w,box,done){
+ const word=w.k==='鸟'?'笼子':w.c.replace(/[。，].*$/,'').trim(),own=!/^[（叫]/.test(w.c);
+ const t=h('div.talk',{'aria-live':'polite'});const add=(who,s,me)=>t.append(h('div.bub'+(me?'.me':''),{},h('small',{},who),h('div',{},said(s))));
+ const b1=h('button.go',{type:'button',onclick(){add('您','您府上，自己怎么叫？',1);later(()=>{add(w.n,w.c);if(w.s)add(w.n,w.s);if(own)row.append(b2);if(w.d.length){const f=w.d[0].w;t.append(h('div.gap',{}));w.d.forEach(d=>t.append(one(d,f)))}},calm?0:420);b1.remove()}},'敲门');
+ const b2=h('button.pill',{type:'button',onclick(){b2.remove();add('您','好漂亮的'+word+'！',1);later(()=>{t.append(h('p.tell',{},'（下回来，就没有您的茶了。）'));tea[w.k]=1;done&&done()},calm?0:600)}},'夸一声');
+ const row=h('div.chips',{},b1);
+ box.replaceChildren(h('div.who',{},h('h3',{},w.n),tea[w.k]?h('span',{},'没有茶'):null),t,row,h('p.from',{},h('a',{href:'#/'+w.to},C[w.to].n)))}
+function jia(ks){
+ const box=h('div.cap',{}),bs=ks.map(k=>h('button.pill',{type:'button',onclick(){go(k)}},door(k).n)),pics=h('div.one',{});
+ const go=k=>{bs.forEach((b,i)=>b.setAttribute('aria-pressed',String(ks[i]===k)));pics.replaceChildren(WO.draw([k],door(k).n+'的家'));talkWo(door(k),box)};go(ks[0]);
+ return h('div.jia',{},ks.length>1?h('div.chips',{},bs):null,h('div.jia2',{},pics,box))}
+function building(k0){
+ const box=h('div.cap.c-o',{}),cnt=h('p.count',{'aria-live':'polite'},''),pic=WO.draw(null),hot=h('div.hot',{});
+ const tick=()=>{const n=SI.wo.length-Object.keys(tea).length;cnt.textContent=n===SI.wo.length?'家家都有茶。':n?`还有茶喝的，${n}家。`:'没有茶喝了。'};
+ const bs=WO.KEYS.map(k=>{const [x,y,w,hh]=WO.R[k];return h('button',{type:'button','aria-label':door(k).n,'aria-pressed':'false',style:`left:${x/WO.W*100}%;top:${y/WO.H*100}%;width:${w/WO.W*100}%;height:${hh/WO.H*100}%`,onclick:()=>go(k,1)},h('span',{},door(k).n))});
+ function go(k,u){bs.forEach((b,i)=>b.setAttribute('aria-pressed',String(WO.KEYS[i]===k)));talkWo(door(k),box,tick)}
+ hot.append(...bs);tick();go(door(k0)?k0:'树');if(door(k0))later(()=>{const b=bs[WO.KEYS.indexOf(k0)];scrollTo({top:b.getBoundingClientRect().top+scrollY-(innerWidth<900?90:140),behavior:'instant'})},60);
+ return h('div.lou7',{},h('div.pou',{},pic,hot),h('div.side',{},box,cnt))}
+
+/* 兽人的专用字 */
+function zipage(){
+ const K=['','自己家里说','别家借去说','真人说'],COL=['o','y','b','r','k','p','g'];
+ const big=h('div.zbig',{'aria-live':'polite'}),bs=[];
+ const go=z=>{bs.forEach(([b,q])=>b.setAttribute('aria-pressed',String(q===z)));big.className='zbig c-'+z.c;
+  big.replaceChildren(h('div.zc',{},h('b',{},z.ch),h('small',{},z.f)),h('div',{},[1,2,3].map(k=>{const u=z.u.filter(q=>q[0]===k);return u.length?h('div.lane.k'+k,{},h('small',{},K[k]),u.map(q=>h('p',{},q[1]))):null})))};
+ const rows=SI.zi.map((f,i)=>h('div.fam.c-'+COL[i],{},h('h3',{},f.n),h('div.zs',{},f.g.map(z=>{const q={ch:z.c,u:z.u,c:COL[i],f:f.n},b=h('button',{type:'button','aria-label':f.n+'的“'+z.c+'”',onclick:()=>{go(q);if(innerWidth<900)big.scrollIntoView({block:'nearest'})}},z.c);bs.push([b,q]);return b}))));
+ go(bs[0][1]);
+ const sp=SI.niao,sb=h('div',{'aria-live':'polite'}),sbs=sp.map((r,i)=>h('button.pill',{type:'button',onclick:()=>sgo(i)},r[0]));
+ const sgo=i=>{const r=sp[i];sbs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));sb.replaceChildren(h('dl.nx',{},h('dt',{},'说的是'),h('dd',{},r[1]),h('dt',{},'夸的说'),h('dd',{},r[2]),h('dt',{},'嫌的说'),h('dd',{},r[3])),r[4].length?all(r[4]):'')};sgo(0);
+ return [h('div.zipage',{},h('div.fams',{},rows),h('div.zside',{},big)),
+  h('section.do.c-y',{},h('h2',{},'累了怎么说'),h('p.lead',{},'说的多是自己歇下来的样子。人躺着睡，说累趴了，是从前就有的话。'),h('div.halves',{},h('div',{},flips(SI.lei)),h('div',{},talk(SI.tai)))),
+  h('section.do.c-b',{},h('h2',{},'同是鸟话，看是谁说'),h('p.lead',{},'真人借鸟人的话来说，叫说鸟人话；猫人说，灯人说，叫说鸟话。'),h('div.chips',{},sbs),sb)]}
+
+/* 报批的窗口 */
+function chuang(){
+ const o=h('div',{'aria-live':'polite'}),N=[['一位','单飞','鸟人单飞','早年一个人飞，要等半个月。'],['两位','双飞','','两位一起，叫双飞。早年凑不够三位，批起来慢。'],['三位','群飞','鸟人群飞','早年三位以上才批得快。后来当场报，当场准，由领头一位报。']];
+ const bird=i=>{const s=sv('svg',{viewBox:'0 0 120 60','aria-hidden':'true'});s.append(sv('path',{d:'M6 22Q34 8 56 34L60 40L64 34Q86 8 114 22Q92 22 74 44L60 56L46 44Q28 22 6 22Z',fill:['#e2674f','#33405e','#3f8a64'][i]}));return s};
+ const bs=N.map((n,i)=>h('button.pill',{type:'button',onclick:()=>go(i)},n[0]));
+ const cut=h('div.cut',{'aria-live':'polite'},'鸟人群飞');
+ const go=i=>{bs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));const n=N[i];o.replaceChildren(h('div.sky',{},Array.from({length:i+1},(_,k)=>bird(k))),h('p.big2',{},n[1]),n[2]?h('p',{},'表上写的是“'+n[2]+'”。'):'',h('p',{},n[3]))};go(0);
+ return [h('p.lead',{},'早年起飞要到窗口报批。来了几位？窗口先看人数。'),h('div.chips',{},bs),o,h('div.more',{},h('h3',{},'底下的人抬头念'),h('p',{},'四个字，念的时候停在哪里，意思就在哪里。'),h('div.chips',{},h('button.pill',{type:'button',onclick(){cut.textContent='鸟人，群飞'}},'“人”字后头停一停'),h('button.pill',{type:'button',onclick(){cut.textContent='鸟，人群，飞'}},'不停')),cut),h('div.more',{},h('h3',{},'一口气能飞多远'),all(SI.xuhang),h('p',{},h('a',{href:'#/B35'},'看谁飞得远')))]}
+/* 鸟人眼睛里看见的：图里几个框是空的，字和数投进去。框的位置照 B43.png 量 */
+const QJ=n=>[...String(n).padStart(3,'0')].map(c=>'０１２３４５６７８９'[c]).join('');
+function mkYan(){
+ const s=sv('svg',{viewBox:'0 0 1672 941',role:'img'}),T=(x,y,t,a)=>{const e=sv('text',{x,y,...a});e.textContent=t;return e};
+ const dyn=sv('g',{}),say=sv('g',{}),AT={塔台:[1056,560],左边:[800,300],右边:[1235,300]};
+ const bar=(x,step,v,mid,mark)=>{const g=sv('g',{});for(let k=-3;k<=3;k++){const n=(Math.round(v/step)+k)*step,y=419-(n-v)/step*68;if(n<0||y<200||y>640||Math.abs(y-419)<46)continue;g.append(T(x,y+11,n,{'text-anchor':'middle',class:'k'}))}
+  g.append(sv('rect',{x:x-66,y:380,width:132,height:78,rx:14,class:'n'}),T(x,438,Math.round(v),{'text-anchor':'middle',class:'v'}));
+  if(mark!=null){const y=Math.max(196,Math.min(642,419-(mark-v)/step*68));g.append(sv('path',{d:`M${x-66} ${y}l-30 -18v36Z`,class:'m'}))}return g};
+ let hi=200,run=0,goal=null;
+ const put=()=>{dyn.replaceChildren(bar(100,10,40),bar(1573,40,hi,0,goal));s.setAttribute('aria-label',`眼前的界面：红隼208，速40，高${Math.round(hi)}，向东`)};
+ s.append(T(100,140,'速',{'text-anchor':'middle',class:'b'}),T(1573,140,'高',{'text-anchor':'middle',class:'b'}),T(190,72,'红隼２０８',{class:'b'}),T(190,122,'广州＊７　搭伙叁',{class:'k'}),T(836,876,'东',{'text-anchor':'middle',class:'b'}),T(620,872,'东北',{'text-anchor':'middle',class:'k'}),T(1052,872,'东南',{'text-anchor':'middle',class:'k'}),dyn,say);put();
+ const el=h('div.yan',{},s);
+ return {el,
+  reset(){run++;hi=200;goal=null;say.replaceChildren();put()},
+  say(at,t){const [x,y]=AT[at],w=[...t].length*50+44;say.replaceChildren(sv('rect',{x:x-w/2,y:y-44,width:w,height:76,rx:16,class:'q'}),T(x,y+11,t,{'text-anchor':'middle',class:'t'}))},
+  aim(n){goal=n;put()},
+  down(n){const me=++run,a=hi,t0=performance.now();goal=n;if(calm){hi=n;return put()}(function f(t){if(me!==run)return;const u=Math.min(1,Math.max(0,(t-t0)/2600));hi=a+(n-a)*u;put();if(u<1)requestAnimationFrame(f)})(t0)}}}
+function yan(){
+ const YAN=mkYan(),scene=h('div.pic',{style:'--ar:16/9;margin:6px 0 16px'});find('B43').then(u=>u?scene.replaceChildren(h('img',{src:u,alt:''}),YAN.el):scene.remove());
+ const L=SI.fx.yan,box=h('div.talk',{'aria-live':'polite'});let i=0;
+ const D=[()=>{YAN.say('塔台','降至１２０');YAN.aim(120)},()=>{YAN.say('左边','降至１２０');YAN.down(120)},()=>YAN.say('左边','诺'),()=>YAN.say('右边','降至１２０'),()=>YAN.say('右边','何故？'),()=>YAN.say('右边','降！'),()=>YAN.say('右边','见矣')];
+ const b=h('button.go.next',{type:'button',onclick(){if(i>=L.length){i=0;box.replaceChildren();YAN.reset();b.textContent='塔台来话了';return}box.append(one(L[i],L[i].w==='高翎'?'':L[i].w));D[i++]();b.textContent=i<L.length?'接着听':'再飞一回'}},'塔台来话了');
+ return [h('p.lead',{},'您现在是高翎，领着两位过江。说的是飞行话，字浮在自己眼前，直接上频道，投不出去；平常的话，瞥着谁，快速眨三下，才投给谁。'),scene,b,box,
+  h('p',{},'速，一小时飞多少公里；高，离地多少米；白三角是塔台要的高度。')]}
+/* 舵舱里的两块屏：左边调度，右边来的信息。位置照 B46.png 量 */
+const PING=()=>{const s=sv('svg',{viewBox:'0 0 1672 941','aria-hidden':'true'}),T=(x,y,t)=>{const e=sv('text',{x,y,'text-anchor':'middle',class:'b'});e.textContent=t;return e};s.append(T(140,424,'调度'),T(411,424,'消息'));return h('div.yan',{},s)};
+function duo(){
+ const R=[['林晓','中国','钥匙在哪儿？','急'],['苏轼','中国','吃了吗？','不急'],['爱因斯坦','德国','Ist dir kalt?','不急'],['居里夫人','波兰','Jest ci zimno?','不急']];
+ const o=h('div',{'aria-live':'polite'}),W=['吃了吗？','钥匙在哪儿？','Ist dir kalt?','到了没有？','Jest ci zimno?','吃了吗？'];
+ const rain=h('div.yu',{'aria-hidden':'true'},Array.from({length:14},(_,i)=>h('span',{style:`left:${i*7.1+1}%;animation-delay:${-(i*37%50)/10}s;animation-duration:${4+i*13%5}s`},W[i%6])));
+ const b=h('button.go',{type:'button',onclick(){b.remove();o.replaceChildren(h('div.tb.xi',{},h('table',{},h('thead',{},h('tr',{},['给谁','哪里来','原话','急不急'].map(t=>h('th',{},t)))),h('tbody',{},R.map(r=>h('tr',{},r.map(t=>h('td',{},t))))))),h('p',{},'一边理，一边把主要的意思说给二狗听。'),...talk(SI.fx.xin))}},'伸手一扫');
+ o.append(rain,b);
+ return [h('p.lead',{},'各国的字像雨一样涌下来。扫一下，雨就理成了几栏。'),o,h('div.more',{},h('h3',{},'交到本人手里的，一字不改'),all(SI.fx.cuo))]}
+/* 地球上飞多远：一圈四万公里，对着的那一头两万公里 */
+function fly(){
+ const S=sv('svg',{viewBox:'-130 -130 260 260',role:'img','aria-label':'一个地球，沿着边画出飞了多远'}),pt=(km,r=100)=>{const a=km/40000*2*Math.PI-Math.PI/2;return [Math.cos(a)*r,Math.sin(a)*r]};
+ const arc=sv('path',{fill:'none',stroke:'#e0492f','stroke-width':9,'stroke-linecap':'round'}),dot=sv('circle',{r:9,fill:'#241a1f'});
+ S.append(sv('circle',{r:100,fill:'#7cc0ff'}),sv('path',{d:'M-60 -62Q-20 -92 14 -72Q30 -50 6 -36Q-10 -10 -44 -18Q-78 -34 -60 -62ZM20 6Q58 -14 74 14Q70 52 40 62Q14 44 20 6ZM-62 26Q-34 14 -26 40Q-34 70 -54 64Q-74 48 -62 26Z',fill:'#8fcf7a'}),sv('circle',{r:100,fill:'none',stroke:'#fff','stroke-width':9,opacity:.75}),sv('circle',{cy:100,r:6,fill:'#fff',stroke:'#241a1f','stroke-width':3}),arc,dot);
+ const o=h('div',{'aria-live':'polite'}),bs=SI.fly.map((f,i)=>h('button.pill',{type:'button',onclick:()=>go(i)},f[0]));let run=0;
+ const put=km=>{const [x,y]=pt(km);arc.setAttribute('d',`M0 -100A100 100 0 0 1 ${x} ${y}`);dot.setAttribute('cx',x);dot.setAttribute('cy',y)};
+ const go=i=>{const me=++run,f=SI.fly[i];bs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));o.replaceChildren(h('p.big2',{},i===0?'一二十公里':i===1?'不到2公里':i===6?'约20000公里':f[1]+'公里'),h('p',{},f[2]),f[1]<50?h('p',{},'图上看不出来，飞了。'):'');
+  const t0=performance.now(),T=calm?1:500+f[1]/20000*2600;(function st(t){if(me!==run||!S.isConnected&&t>t0+99)return;const u=Math.min(1,Math.max(0,(t-t0)/T));put(f[1]*(1-(1-u)**2)||1);if(u<1)requestAnimationFrame(st)})(t0)};go(0);
+ const L=h('div',{},h('p.lead',{},'地球一圈约四万公里，正对着的那一头是两万公里。点一位，看牠飞到哪里。麻雀到塍鹬，都是真鸟今天记下来的数。'),h('div.chips',{},bs),o);
+ return [h('div.qiu',{},h('div.ball',{},S),L),h('div.more',{},h('h3',{},'可是去火星，祂也得坐船'),talk(SI.kun),h('p',{},'飞惯了的，忽然飞不成，浑身不舒服，叫困笼子。'))]}
+
+/* 两种班 */
+function banji(){
+ const s=sv('svg',{viewBox:'0 0 900 420','aria-hidden':'true'}),R=(x,y,w,hh,f,r=6)=>sv('rect',{x,y,width:w,height:hh,rx:r,fill:f}),G=(c,...k)=>sv('g',{class:c},...k);
+ const kid=(x,y,c,sk,hr,ex)=>sv('g',{transform:`translate(${x} ${y})`},sv('path',{d:'M-22 58V20Q-20 0 0 0T22 20V58Z',fill:c}),sv('circle',{cy:-18,r:19,fill:sk}),sv('path',{d:'M-20 -16Q-22 -40 0 -40T20 -16Q10 -28 -20 -16Z',fill:hr}),sv('circle',{cx:-6,cy:-16,r:2.2,fill:'#3a2723'}),sv('circle',{cx:7,cy:-16,r:2.2,fill:'#3a2723'}),sv('path',{d:'M-4 -9q4 4 9 0',stroke:'#8d4a3d','stroke-width':2,fill:'none','stroke-linecap':'round'}),...(ex||[]));
+ s.append(R(0,0,900,420,'#eef7ea',0),R(0,330,900,90,'#d9c4a2',0),R(270,28,360,120,'#fff',10));
+ const chuan=G('ch'),hun=G('hu');
+ for(let r=0;r<2;r++)for(let i=0;i<4;i++){const x=150+i*200,y=200+r*100;chuan.append(kid(x,y,'#4b6fae',['#f3c9a8','#c98d62','#5f3d2b','#e8b48c'][(i+r)%4],['#26222c','#4a2f22','#231b1b','#d29a4a'][(i+r*2)%4]),R(x-60,y+38,120,14,'#c98a50',4),R(x-50,y+50,8,40,'#a8683a',3),R(x+42,y+50,8,40,'#a8683a',3))}
+ const sofa=(x,y,w,c)=>[R(x,y,w,70,c,22),R(x+10,y+36,w-20,40,c,14),sv('rect',{x:x+10,y:y+36,width:w-20,height:12,rx:6,fill:'#fff',opacity:.3})];
+ hun.append(...sofa(20,190,200,'#e2674f'),...sofa(680,190,200,'#5aa977'),...sofa(60,320,230,'#bba0ff'),...sofa(610,320,230,'#f6c62f'),sv('ellipse',{cx:450,cy:350,rx:130,ry:34,fill:'#fff',opacity:.7}));
+ hun.append(kid(90,190,'#f6c62f','#c98d62','#4a2f22'),kid(780,190,'#e8794a','#f3c9a8','#d29a4a'),kid(150,322,'#7fc0e8','#5f3d2b','#231b1b'));
+ // 马站着，猫蜷着，鸟蹲着：都是接了字的动物
+ hun.append(sv('path',{d:'M392 250Q400 226 440 228H486Q500 226 508 206L520 178L528 160L536 176Q562 186 560 200Q544 206 534 204Q526 236 520 262V336H508V282Q470 290 424 280L420 336H408L404 276Q392 270 392 250Z',fill:'#8a5a3c'}),sv('path',{d:'M524 166Q500 182 494 226',stroke:'#4a2f22','stroke-width':12,fill:'none','stroke-linecap':'round'}),sv('path',{d:'M394 244Q376 262 382 300',stroke:'#4a2f22','stroke-width':10,fill:'none','stroke-linecap':'round'}),sv('circle',{cx:536,cy:186,r:3,fill:'#231b1b'}));
+ hun.append(sv('ellipse',{cx:710,cy:352,rx:46,ry:24,fill:'#e8a04a'}),sv('path',{d:'M664 356Q672 380 716 374',stroke:'#c9803a','stroke-width':11,fill:'none','stroke-linecap':'round'}),sv('path',{d:'M734 326L738 308L750 320L762 308L766 328Q768 350 750 350T734 326Z',fill:'#e8a04a'}),sv('path',{d:'M741 332q3 3 6 0M753 332q3 3 6 0',stroke:'#3a2723','stroke-width':2,fill:'none'}));
+ hun.append(sv('path',{d:'M836 176Q848 160 862 172Q868 196 852 206Q836 208 832 224Q826 196 836 176Z',fill:'#5a86c9'}),sv('path',{d:'M862 176l12 4l-12 4Z',fill:'#f0a030'}),sv('circle',{cx:854,cy:178,r:2.4,fill:'#231b1b'}));
+ s.append(chuan,hun);const box=h('div.ban.c',{},s),ta=h('div',{'aria-live':'polite'});let m=0;
+ const b=h('button.go',{type:'button',onclick(){m=!m;draw()}},'');
+ const draw=()=>{box.classList.toggle('hun',!!m);b.textContent=m?'搬回来':'把桌椅搬走';ta.replaceChildren(h('h3',{style:'margin-top:20px'},m?'混合班':'传统班'),h('p',{},m?'不管人种，不管物种。有的坐不住，有的坐不下，桌椅就不摆了，要用什么，自己带来。':'有桌椅，穿校服。'),m?all([{k:'d',w:'老师',t:'都坐好。'},{k:'p',t:'（马同学站着，猫同学蜷着，鸟同学蹲着。）'},{k:'d',w:'老师',t:'……都好就行。'}]):'')};draw();
+ return [box,h('p',{style:'margin-top:18px'},b),ta,h('p',{style:'margin-top:26px'},h('a',{href:'#/A3'},'去看传统班的那一课'))]}
+
+/* 身份证 */
+function idcard(){
+ const f=(l,v,ph)=>{const i=h('input',{type:'text',maxlength:24,value:v,placeholder:ph,oninput:draw});return [h('label',{},h('span',{},l),i),i]};
+ const [a,xi]=f('姓，用汉字写','奥孔约',''),[b,mi]=f('中国名字','小明','可以空着'),[c,yu]=f('原名，照原来的文字写','','可以空着');
+ const card=h('div.idc',{'aria-live':'polite'}),nb=h('div.talk',{});
+ function draw(){const x=xi.value.trim(),m=mi.value.trim(),y=yu.value.trim(),dot=[...x].length>1||y,full=x&&m?x+(dot?'·':'')+m:x||m;
+  card.replaceChildren(h('small',{},'姓名'),h('b',{class:[...full].length>8?'s':''},full||'　'),h('dl',{},h('dt',{},'原名'),h('dd',{},y||'（空着）'),h('dt',{},'中国名字'),h('dd',{},m||'（空着）')),h('p',{},'人种没有这一栏。'));
+  nb.replaceChildren(...(x?[one({k:'d',w:'邻居',t:'小'+x+'，吃了没有？'},'邻居'),one({k:'d',w:x+(m?(dot?'·':'')+m:''),t:'没有！'},'邻居')]:[one({k:'d',w:'连办事员',t:'姓什么？'},'连办事员')]))}
+ draw();
+ return h('div.halves',{},h('div',{},h('h2',{},'在窗口填一填'),h('div.form',{},a,b,c),card,h('p',{style:'font-size:15px;color:var(--sub)'},'您填的只留在这一页上，不会传出去。中国名字只取名，不取中国姓。')),h('div',{},h('h3',{},'下了楼，碰见邻居'),nb,h('div.more',{},h('h3',{},'2055年，窗口'),talk(SI.ming))))}
+
+/* 返话 */
+function fanhua(){
+ const inp=h('input',{type:'text',maxlength:80,value:'水管漏了，来个人。别按门铃，孩子刚睡。','aria-label':'托对面办的事'}),o=h('div.talk',{'aria-live':'polite'}),N='一二三四五六七八九十';
+ const fix={'水管漏了，来个人。别按门铃，孩子刚睡。':'收到。一，修水管；二，不按门铃；三，孩子刚睡。还差门牌号。'};
+ function go(){const s=inp.value.trim();if(!s)return;const p=s.split(/[，。；、！？,.;!?\s]+/).filter(Boolean).slice(0,10),no=/\d|号|楼|室/.test(s);
+  const a=fix[s]||('收到。'+p.map((q,i)=>N[i]+'，'+q.replace(/^别/,'不')).join('；')+'。'+(no?'':'还差门牌号。'));
+  o.replaceChildren(h('div.bub.me',{},h('small',{},'您'),h('div',{},s)));later(()=>o.append(h('div.bub',{},h('small',{},'物业'),h('div',{},a))),calm?0:500)}
+ go();
+ return h('div.halves',{},h('div',{},h('h2',{},'托一件事'),h('form.ask',{onsubmit:e=>{e.preventDefault();go()}},inp,h('button.go',{},'说')),h('div.chips',{},['水管漏了，来个人。别按门铃，孩子刚睡。','快递放门口，别敲门，猫会跑。','灯坏了，3楼，带梯子。'].map(t=>h('button.pill',{type:'button',onclick(){inp.value=t;go()}},t))),o),h('div',{},h('h3',{},'拿来说人，有褒有贬'),talk(SI.fan)))}
+
+/* 投屏：空屏在图里的位置写死，左右正中，宽占五分之二，上边离顶一成 */
+function projector(no='B1'){
+ const T=['#ffe38a','#ffb066','#ff9a8c','#9fd2ff','#ffb3dd','#93efb3','#cfbaff'],DK=['#6b4700','#8a3d00','#96180a','#0b4f8f','#97176a','#0b6b33','#4f2aa8'],V=['y','o','r','b','k','g','p'],NM=['黄','橙','红','蓝','粉','绿','紫'];
+ const out=h('output',{},'吃了吗？'),beam=h('div.beam',{},out),inn=h('div.in',{},h('div.puck',{}),beam),st=h('div.stage.n-'+no,{},inn);
+ find(no).then(u=>{if(u){st.classList.add('has');inn.prepend(h('img',{src:u,alt:C[no].alt}))}});
+ let sz=1,ry=0,rx=0;const put=()=>{out.style.transform=`rotateY(${ry}deg) rotateX(${rx}deg) scale(${sz})`};
+ const inp=h('input',{type:'text',maxlength:40,value:'吃了吗？','aria-label':'要投的字',oninput(){out.textContent=inp.value;fit()}});
+ function fit(){out.style.fontSize='';const n=[...inp.value].length;out.style.fontSize=(n<=4?26:n<=8?19:n<=16?15:11)+'cqh';out.textContent=n>8?wrap(inp.value,n<=16?8:10):inp.value}
+ const wrap=(s,k)=>{const a=[...s],o=[];for(let i=0;i<a.length;i+=k)o.push(a.slice(i,i+k).join(''));return o.join('\n')};
+ const S=h('input',{type:'range',min:40,max:300,value:100,oninput(){sz=S.value/100;put()}}),R=h('input',{type:'range',min:-180,max:180,value:0,oninput(){ry=+R.value;put()}});
+ const P=new Map;let d0=0,s0=1;
+ beam.addEventListener('pointerdown',e=>{beam.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const [a,b]=[...P.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);s0=sz}});
+ beam.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;if(P.size===1){ry+=(e.clientX-p[0])*.7;ry=((ry+180)%360+360)%360-180;if(e.pointerType==='mouse')rx=Math.max(-60,Math.min(60,rx-(e.clientY-p[1])*.4));R.value=ry}
+  P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2&&d0){const [a,b]=[...P.values()];sz=Math.max(.4,Math.min(3,s0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0));S.value=sz*100}put()});
+ for(const n of ['pointerup','pointercancel'])beam.addEventListener(n,e=>P.delete(e.pointerId));
+ beam.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+ beam.addEventListener('wheel',e=>{if(!e.ctrlKey&&Math.abs(e.deltaY)<1)return;e.preventDefault();sz=Math.max(.4,Math.min(3,sz*Math.exp(-e.deltaY*.0015)));S.value=sz*100;put()},{passive:false});
+ const cs=V.map((v,i)=>h('button.c-'+v,{type:'button','aria-label':NM[i],'aria-pressed':String(!i),onclick(){cs.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));out.style.setProperty('--tc',T[i]);out.style.setProperty('--td',DK[i])}}));
+ const off1=h('button.pill',{type:'button',onclick(){const f=st.classList.toggle('off');off1.textContent=f?'投屏':'终投'}},'终投'),back=h('button.pill',{type:'button',onclick(){sz=1;ry=rx=0;S.value=100;R.value=0;put()}},'放正');
+ fit();
+ return [h('p.lead',{},'打几个字，投到眼前。拿手指一撑就大了，一拨就转；用鼠标，拖着转，滚轮放大。'),h('div.ask',{},inp,off1),st,
+  h('div.knobs',{},h('label',{},'大小',S),h('label',{},'转',R),h('div',{style:'display:flex;gap:16px;align-items:center;flex-wrap:wrap'},h('div.cols',{},cs),back))]}
+
+const NS='http://www.w3.org/2000/svg';
+function sv(t,a,...k){const e=document.createElementNS(NS,t);for(const n in a)e.setAttribute(n,a[n]);e.append(...k);return e}
+
+/* 楼层数字：投在电梯口那片光里。字形是这里自己画的，60×100 一格，竖粗横细，转角是切面 */
+const GL=['M20 0H60V80L40 100H0V20ZM26 8L18 16V92H34L42 84V8Z',
+ 'M22 0H42V84L26 100H24V18L6 26V14Z',
+ 'M0 8L8 0H40L60 20V54H18V92H60L52 100H0V46H42V20L30 8Z',
+ 'M0 8L8 0H40L60 20V80L40 100H0L8 92H30L42 80V54H14V46H42V20L30 8Z',
+ 'M0 0H18V46H42V18L60 2V84L42 100V54H0Z',
+ 'M60 0L52 8H18V46H40L60 66V80L40 100H0L8 92H30L42 80V66L30 54H0V0Z',
+ 'M60 0L52 8H30L18 20V46H40L60 66V80L40 100H0V20L20 0ZM18 54V92H32L42 82V66L30 54Z',
+ 'M0 8L8 0H60V24L36 100H17L42 22V8Z',
+ 'M20 0H60V42L52 50L60 58V80L40 100H0V58L8 50L0 42V20ZM28 8L18 18V46H42V8ZM18 54V92H32L42 82V54Z',
+ 'M0 100L8 92H30L42 80V54H20L0 34V20L20 0H60V80L40 100ZM42 46V8H28L18 18V34L30 46Z'];
+let gid=0;
+function floor(){
+ const id='lc'+(++gid),g=sv('g',{}),s=sv('svg',{viewBox:'0 0 200 150',role:'img'},
+  sv('defs',{},sv('linearGradient',{id,x1:0,y1:0,x2:1,y2:1},...[[0,'#2f7fd0'],[.46,'#1b5cab'],[.46,'#0d3f86'],[1,'#0a2f6b']].map(([o,c])=>sv('stop',{offset:o,'stop-color':c})))),g);
+ const box=h('div.lou',{},s);let now=null,run=0;
+ const draw=n=>{const ds=[...String(n)],w=ds.length*60+(ds.length-1)*14,o=sv('g',{class:'n'}),k=sv('g',{transform:`translate(${100-w/2} 25)`});
+  ds.forEach((d,i)=>{const p=(c,a)=>sv('path',{class:c,d:GL[d],'fill-rule':'evenodd',...a}),x=i*74;
+   k.append(sv('g',{transform:`translate(${x} 0)`},p('t2',{transform:'translate(5 5)'}),p('t1',{transform:'translate(2.5 2.5)'}),p('f',{fill:`url(#${id})`}),p('e',{})))});
+  o.append(k);return o};
+ function set(n,up){const old=g.lastChild,o=n==null?null:draw(n);now=n;
+  if(!o||calm||!old){g.replaceChildren(...(o?[o]:[]));return}
+  const d=up?1:-1,op={duration:520,easing:'cubic-bezier(.45,0,.2,1)',fill:'both'};g.replaceChildren(old,o);   // 上楼：旧的往上走，新的从底下来
+  old.animate([{transform:'none',opacity:1},{transform:`translateY(${-150*d}px)`,opacity:0}],op).onfinish=()=>old.remove();
+  o.animate([{transform:`translateY(${150*d}px)`,opacity:0},{transform:'none',opacity:1}],op)}
+ box.go=n=>{const me=++run;s.setAttribute('aria-label',n==null?'空着':n+'楼');
+  if(n==null||calm||now===n)return set(n);
+  let c=now==null?Math.max(1,n-4):now;if(Math.abs(n-c)>4)c=n-4*Math.sign(n-c);if(now==null)set(c);
+  (function step(){if(me!==run||c===n)return;later(()=>{if(me!==run)return;const u=n>c;c+=u?1:-1;set(c,u);step()},760)})()};
+ return box}
+
+/* 体验馆：图没有来的时候，先画一间屋子 */
+function room(i){
+ const s=sv('svg',{viewBox:'0 0 1600 900',preserveAspectRatio:'xMidYMid slice','aria-hidden':'true'}),A=(t,a,...k)=>{const e=sv(t,a,...k);s.append(e);return e};
+ const L=430,R=1170,T=210,B=620;                       // 里墙
+ const pal=[['#f4f2f3','#e7e3e5','#dbd6d9','#fbfafb'],['#171722','#0f0f18','#3b3a40','#08080e'],['#4b5876','#3b4661','#4c4a57','#2b3349'],['#8a4a3c','#733a2f','#4c2a25','#5a2e27'],['#eaf3fb','#dbe9f6','#cbdff0','#f5fafe']][i];
+ A('rect',{width:1600,height:900,fill:pal[0]});A('path',{d:`M0 0L${L} ${T}V${B}L0 900Z`,fill:pal[1]});A('path',{d:`M1600 0L${R} ${T}V${B}L1600 900Z`,fill:pal[1]});
+ A('path',{d:`M0 900L${L} ${B}H${R}L1600 900Z`,fill:pal[2]});A('path',{d:`M0 0L${L} ${T}H${R}L1600 0Z`,fill:pal[3]});
+ const at=(side,u,v)=>{const x=side<0?L*u:1600-(1600-R)*u,top=T*u,bot=900+(B-900)*u;return [x,top+(bot-top)*v]};
+ const quad=(side,u1,u2,v1,v2,a)=>{const p=[at(side,u1,v1),at(side,u2,v1),at(side,u2,v2),at(side,u1,v2)];return A('polygon',{points:p.map(q=>q.map(n=>n.toFixed(1)).join()).join(' '),...a})};
+ const man=(x,y,k,c)=>{A('circle',{cx:x,cy:y-70*k,r:10*k,fill:c});A('path',{d:`M${x-13*k} ${y}V${y-46*k}q0 -12 ${13*k} -12t${13*k} 12V${y}Z`,fill:c})};
+ if(i===1){                                             // 广寒：灰地黑天，一盏一盏灯，门框包着棉花
+  for(let n=0;n<34;n++)A('circle',{cx:(n*397)%1600,cy:(n*131)%200,r:1+n%3*.7,fill:'#fff',opacity:.7});
+  A('circle',{cx:960,cy:95,r:44,fill:'#6fb0ee'});A('path',{d:'M930 80q22 -26 44 -8t18 32q-20 14 -34 0t-28 -24Z',fill:'#fff',opacity:.85});
+  for(const sd of [-1,1])for(const [a,b] of [[.12,.34],[.48,.62],[.72,.82],[.89,.96]]){quad(sd,a,b,.42,.93,{fill:'#2a2830',stroke:'#f3efe9','stroke-width':16*(1.05-a),'stroke-linejoin':'round'});const [x,y]=at(sd,(a+b)/2,.33);A('circle',{cx:x,cy:y,r:52*(1.1-a),fill:'#ffcf7a',opacity:.16});A('circle',{cx:x,cy:y,r:11*(1.15-a),fill:'#ffe0a0'})}
+  A('rect',{x:745,y:430,width:110,height:190,fill:'#2a2830',stroke:'#f3efe9','stroke-width':9,rx:6});A('circle',{cx:800,cy:395,r:34,fill:'#ffcf7a',opacity:.2});A('circle',{cx:800,cy:395,r:7,fill:'#ffe0a0'});man(570,650,1.1,'#5c5a66');man(1040,660,1.2,'#66636e')}
+ if(i===2){                                             // 凌霄：水管顺着街，人挨着人
+  [['#7fc7e8',.2,20],['#e8b46a',.27,13],['#9bd6a4',.33,9]].forEach(([c,v,w])=>{for(const sd of [-1,1]){const p=at(sd,0,v),q=at(sd,1,v);A('path',{d:`M${p}L${q}`,stroke:c,'stroke-width':w})}const y=T+(B-T)*v;A('path',{d:`M${L} ${y}H${R}`,stroke:c,'stroke-width':w*.6})});
+  for(const x of [520,800,1080]){A('path',{d:`M${x-44} ${T}L${x-190} ${B}H${x+190}L${x+44} ${T}Z`,fill:'#fff3cf',opacity:.09});A('rect',{x:x-44,y:T,width:88,height:9,fill:'#fff3cf'})}
+  const c=['#e6a35c','#f2d06b','#7fb0e0','#d9897b','#a7c98c','#c7a5e0'];for(let r=0;r<3;r++)for(let n=0;n<12+r*2;n++){const x=(r===2?20:260-r*150)+n*((r===2?1560:1080+r*300)/(11+r*2));if(r===2&&Math.abs(x-800)<120)continue;man(x,650+r*85,.95+r*.45,c[(n*5+r)%6])}}
+ if(i===3){                                             // 阿尔法：一道门接一道门，手掌的温度
+  for(const sd of [-1,1])for(const [a,b] of [[.08,.36],[.5,.66],[.77,.87]]){quad(sd,a,b,.3,.95,{fill:'#5b5f66',stroke:'#30343a','stroke-width':10*(1.1-a)});quad(sd,a+.03,b-.03,.38,.6,{fill:'none',stroke:'#7b8088','stroke-width':3})}
+  for(let k=0;k<4;k++){const w=300-k*62,hh=330-k*62;A('rect',{x:800-w/2,y:B-hh,width:w,height:hh,rx:18,fill:['#5b5f66','#4f535a','#44484e','#3a3d43'][k],stroke:'#2b2e33','stroke-width':7})}
+  const [hx,hy]=at(1,.22,.55);for(const [r,o] of [[92,.16],[62,.26],[36,.5]])A('ellipse',{cx:hx,cy:hy,rx:r*.7,ry:r,fill:'#ff9a4d',opacity:o});
+  const [wx,wy]=at(-1,.43,.36);A('ellipse',{cx:wx,cy:wy,rx:25,ry:38,fill:'#f3c9bd',stroke:'#30343a','stroke-width':6});A('path',{d:`M${wx-23} ${wy+10}q23 -14 46 0q-6 26 -23 26t-23 -26Z`,fill:'#b5583f'});man(hx-70,790,2,'#e7c9b8')}
+ if(i===4){                                             // 索菲亚：还是图纸
+  const g=(d,w=2)=>A('path',{d,fill:'none',stroke:'#4f8fcc','stroke-width':w,opacity:.8});for(let x=0;x<=1600;x+=80)A('path',{d:`M${x} 900L${L+(R-L)*x/1600} ${B}`,stroke:'#9dc2e4','stroke-width':1});for(let k=1;k<6;k++){const y=B+(900-B)*(k/6)**1.7;A('path',{d:`M0 ${y}H1600`,stroke:'#9dc2e4','stroke-width':1})}
+  [[800,300],[610,150],[1000,170]].forEach(([x,r])=>{g(`M${x-r} ${B}A${r} ${r*1.15} 0 0 1 ${x+r} ${B}`,3);for(let k=1;k<4;k++){g(`M${x-r*k/4} ${B}A${r*k/4} ${r*1.15} 0 0 1 ${x+r*k/4} ${B}`,1);g(`M${x-r*Math.sqrt(1-(k/4)**2)} ${B-r*1.15*k/4}H${x+r*Math.sqrt(1-(k/4)**2)}`,1)}});
+  const c=['#e58b6b','#f0b94f','#6aa9dc','#b48ad6','#77bf8b','#d98bb4','#8a6a58'];[[330,760],[1270,760],[520,690],[1090,690]].forEach(([x,y],t)=>{const k=t<2?1.25:.9;for(let n=0;n<4;n++)man(x+(n-1.5)*58*k,y-8,k,c[(n+t*2)%7]);A('ellipse',{cx:x,cy:y,rx:110*k,ry:24*k,fill:'#fff',stroke:'#4f8fcc','stroke-width':2})})}
+ A('path',{d:`M0 0L${L} ${T}H${R}L1600 0M${L} ${T}V${B}M${R} ${T}V${B}M0 900L${L} ${B}H${R}L1600 900`,fill:'none',stroke:i&&i<4?'#fff':'#a79da3','stroke-width':2,opacity:i?.28:.7});
+ const y=800,c='#8d8890',d='#3b3036';A('ellipse',{cx:800,cy:y+4,rx:74,ry:13,fill:'#000',opacity:.2});   // 站着不动的那一位
+ A('path',{d:`M778 ${y}V${y-120}H822V${y}H804V${y-90}H796V${y}Z`,fill:d});A('path',{d:`M752 ${y-104}L760 ${y-206}Q764 ${y-232} 800 ${y-232}T840 ${y-206}L848 ${y-104}Z`,fill:c});A('ellipse',{cx:800,cy:y-262,rx:25,ry:30,fill:d});A('path',{d:`M775 ${y-262}V${y-226}Q800 ${y-214} 825 ${y-226}V${y-262}Z`,fill:d});
+ return s}
+function hall(x){
+ const rm=h('div.room',{}),lf=sv('svg',{viewBox:'0 0 40 40',class:'leaf','aria-hidden':'true'},sv('path',{d:'M20 38Q19 28 20 24Q8 26 2 14Q8 3 18 6L20 11L22 6Q32 3 38 14Q32 26 20 24',fill:'#f6c62f'}));
+ const n=h('h3',{},''),c=h('p',{},''),v=h('p.voice',{'aria-live':'polite'},'');let at=0,busy=0,since=0,warned=0;
+ x.s.forEach((s,i)=>{const r=room(i);if(!i)r.classList.add('on');rm.append(r);find(s.no).then(u=>{if(u){const im=h('img',{src:u,alt:C[s.no].alt,class:rm.children[i].classList.contains('on')?'on':''});rm.children[i].replaceWith(im)}})});rm.append(lf);
+ const cp=h('div.hallcap',{});const show=()=>{cp.replaceChildren(cap(D.caps[x.s[at].no]));n.textContent=at?x.s[at].n:'四面白墙';c.textContent=x.s[at].c+(/[。]$/.test(x.s[at].c)?'':'。')};
+ const b=h('button.go',{type:'button',onclick(){if(busy)return;
+  if(at&&!warned&&Date.now()-since<6000){warned=1;v.textContent=x.wait;return}
+  const to=at%4+1;busy=1;warned=0;b.disabled=true;v.textContent=x.say[0];lf.classList.remove('on');[...rm.children].forEach((e,i)=>{if(e!==lf)e.classList.toggle('on',i===0)});at=0;
+  later(()=>{at=to;[...rm.children].forEach((e,i)=>{if(e!==lf)e.classList.toggle('on',i===to)});v.textContent=x.say.join('　');show();if(to===1&&!calm)lf.classList.add('on');later(()=>{busy=0;b.disabled=false;since=Date.now();b.textContent='换一处'},1500)},calm?300:1900)}},'站好了');
+ show();return [h('div.hall',{},rm,h('div.under',{},h('div',{},n,c,v),b)),cp]}
+
+function halves(k,t){k=k.flat(9).filter(Boolean);const m=k.filter(e=>e.classList&&e.classList.contains('more'));if(!m.length||['hear','fly','ban','jia'].includes(t))return k;return h('div.halves',{},h('div',{},k.filter(e=>!m.includes(e))),h('div',{},m))}
+
+/* 页 */
+const title=t=>document.title=(t?t+' · ':'')+'未来汉语+';
+function tile(c){const w=!c.r.startsWith('3:4');return h('a.tile'+(w?'.w':''),{href:'#/'+c.no},pic(c),h('b',{},c.n),h('span',{},c.do))}
+const wallOf=k=>D.cards.filter(c=>c.sec===k&&!/^B[6789]$/.test(c.no));
+const NAME={zhong:'众生',keji:'科技',cheng:'城和家'};
+/* 街口：图来了，图里每一位都能点；图没有来，点名字 */
+function street(op){
+ const box=h('div.c-y',{'aria-live':'polite'}),nm=[],go=i=>{const j=D.jie[i];
+  [nm,op.spots].forEach(l=>l.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i))));
+  box.className='c-'+C[j.to].c;box.replaceChildren(h('div.cap',{},h('div.who',{},h('h3',{},j.n),j.tag?h('span',{},'＊'+j.tag):null),lines0(j),h('p.into',{},'进入材料'),mats(j.m),h('p',{},h('a',{href:'#/'+j.to},'书里的一位，'+C[j.to].n))))};
+ D.jie.forEach((j,i)=>{nm.push(h('button.pill',{type:'button',onclick:()=>go(i)},j.n))});
+ op.spots=D.jie.map((j,i)=>h('button.spot',{type:'button','aria-label':j.n,style:`left:${j.at[0]}%;top:${j.at[1]}%;width:${j.at[2]}%;height:${j.at[3]}%`,onclick:()=>go(i)},h('span',{},j.n)));
+ go(0);return h('div.street',{},h('div.names',{},nm),box)}
+
+const P={
+hua(t){title(t);const f=D.read[t];return [h('div.wrap',{},h('article.read',{},h('p',{},h('button.pill',{type:'button',onclick(){route.n>1?history.back():location.hash='#/'}},'回到图上')),h('h1',{},segs(t)),f.map(b=>b.k==='t'?table(b.r):b.k==='cap'?h('p.tcap',{},b.t):one(b,b.w))))]},
+home(){title('');
+ const S=[['y','明天我去看你。','B15'],['o','我信，你中午吃了蒜。','A8'],['r','何故须走？','A10'],['b','祝您生活愉快。','A11'],['k','放。','A12'],['g','摸着没影。','B4'],['p','站稳了，到了。','B5']];
+ const op=h('div.pic',{},h('div.mosaic',{},S.map(s=>h('a.c-'+s[0],{href:'#/'+s[2]},s[1]))));
+ find('街口').then(u=>{if(u){op.classList.add('img');op.replaceChildren(h('img',{src:u,alt:'2075年，南方一个小县城的街口，清晨'}),...op.spots)}});
+ return [h('div.wrap',{},h('div.open',{},op,h('h1',{},segs('2080年，他们这样说话。')),h('p.say',{},'每个字您都认得。说话的有人，有猫，有鹦鹉，也有一台扫地的机器。点一位，听他说。'),
+   h('p.where',{},h('b',{},'小城的街口'),'2075年，清晨。这只是一个小县城。'),street(op)),
+  h('section.part',{},h('div.head',{},h('h2',{},'跟两个孩子说句话'),h('a',{href:'#/A1'},'玲玲和俊宇')),h('div.do.c-y',{style:'margin-top:0'},X.hear({...D.x.A1,more:null}))),
+  h('section.part',{},h('div.head',{},h('h2',{},'众生'),h('a',{href:'#/zhong'},'都看看')),h('div.wall',{},['A5','A17','A10','A16','A12','A15'].map(n=>tile(C[n])))),
+  h('section.part',{},h('div.head',{},h('h2',{},'各回各的窝'),h('a',{href:'#/wo'},'从山上看到水底')),h('div.doors',{},['树','猫','蛇','鼠','蝙','鱼'].map(k=>{const w=SI.wo.find(w=>w.k===k);return h('a',{href:'#/wo/'+encodeURIComponent(k)},WO.draw([k],w.n+'的家'),h('b',{},w.n))}))),
+  h('section.part',{},h('div.head',{},h('h2',{},'站着不动，走四座城'),h('a',{href:'#/B5'},'体验馆')),hall(D.x.B5)),
+  h('section.part',{},h('div.head',{},h('h2',{},'科技'),h('a',{href:'#/keji'},'都看看')),h('div.wall',{},['B1','B14','B4','B15'].map(n=>tile(C[n])))))]},
+zhong(){title('众生');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'众生'),h('p',{},'有的生来就是，有的是后来转的，有的是做出来的。站在街上，不一定看得出来，一开口就分得出。')),h('div.wall',{},wallOf('zhong').map(tile)))]},
+keji(){title('科技');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'科技'),h('p',{},'字和人投到眼前，人站着不动，景自己过来。还有一颗早上按一下的小钮。')),h('div.wall',{},wallOf('keji').map(tile)))]},
+cheng(){title('城和家');const L=wallOf('cheng'),home=/^B(3[3-9]|4[01])$/;
+ return [h('div.wrap',{},h('div.intro',{},h('h1',{},'城和家'),h('p',{},'先到大街上走一走，再一家一家敲门。')),h('div.wall',{},L.filter(c=>!home.test(c.no)).map(tile)),
+  h('section.part',{},h('div.head',{},h('h2',{},'各回各的窝'),h('a',{href:'#/wo'},'从山上看到水底')),h('div.wall',{style:'margin-top:0'},L.filter(c=>home.test(c.no)).map(tile))))]},
+wo(k){title('各回各的窝');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'各回各的窝'),h('p',{},'散了会，各回各的窝。司机得一位一位问清楚，回的是哪一样。从山上到水底，点一家，听听他自己怎么叫。')),building(k))]},
+zi(){title('兽人的专用字');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'兽人的专用字'),h('p',{},'字您都认得。各家拿它说什么，就不一定了。')),zipage())]},
+ming(){title('姓什么');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'姓什么？'),h('p',{},'各地来的人多了，姓跟名分开办。外国姓用汉字写出来，也是姓。您也来办一张。')),h('section.do.c-g',{},idcard()))]},
+fan(){title('返话');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'返话'),h('p',{},'托一件事，对面把要办的一条一条返回来。一听就知道，对面是AI。')),h('section.do.c-b',{},fanhua()))]},
+ti(){title('体验');const NEW=[['wo','o','敲十七家的门','各回各的窝'],['zi','r','一个字，三家说','兽人的专用字'],['B32','b','到窗口报一报','单飞，双飞，群飞'],['B35','p','看谁飞得远','飞到对着的那一头'],['A23','g','把桌椅拿掉','传统班和混合班'],['ming','g','办一张身份证','姓什么？'],['fan','b','托AI办一件事','返话']];
+ const nw=h('section.part',{style:'margin-top:52px'},h('h2',{style:'margin-bottom:18px'},'新添的'),h('div.flips',{},NEW.map(([k,c,a,b])=>h('a.flip.c-'+c,{href:'#/'+k,style:'background:var(--c);text-decoration:none'},h('b',{},a),h('small',{style:'color:var(--ink)'},b)))));
+ const G=[['说',['A1','A11','A18','A19','A22']],['看',['B1','B5','B4','B12','B14']],['听',['B16','A13','A4','A17','B15']]];
+ return [h('div.wrap',{},h('div.intro',{},h('h1',{},'体验'),h('p',{},'每一样一两分钟，不用按次序。')),nw,G.map(([n,l])=>h('section.part',{style:'margin-top:52px'},h('h2',{style:'margin-bottom:18px'},n),h('div.flips',{},l.map(k=>h('a.flip.c-'+C[k].c,{href:'#/'+k,style:'background:var(--c);text-decoration:none'},h('b',{},C[k].do),h('small',{style:'color:var(--ink)'},C[k].n)))))))]},
+card(no){
+ if(/^B[6789]$/.test(no))no='B5';
+ const c=C[no],x=D.x[no],row=(k,v)=>v?[h('dt',{},k),h('dd',{},v)]:[];title(c.n);
+ const L=wallOf(c.sec),i=L.indexOf(c),a=L[(i-1+L.length)%L.length],b=L[(i+1)%L.length];
+ const turn=h('nav.turn',{'aria-label':'前后'},h('a',{href:'#/'+a.no},h('small',{},'前一张'),a.n),h('a',{href:'#/'+b.no},h('small',{},'后一张'),b.n));
+ if(x&&x.t==='hall')return [h('div.wrap',{},hall(x),h('div.intro',{},h('h1',{},'体验馆'),h('p',{},'步定景移。一处投一刻钟，投完了，原地换一处。这里不用等那么久。'),h('p',{style:'color:var(--sub);font-size:16px'},'见附赠小说')),turn)];
+ return [h('div.wrap',{},h('article.card'+(c.r==='3:4'?'.tall':''),{},h('div.c-'+c.c,{},pic(c,ratio(c),1),c.pl?h('p.where',{},c.pl):null,cap(D.caps[no])),h('div',{},h('h1',{style:'font-size:clamp(30px,3.6vw,46px)'},c.n),
+   c.q&&h('blockquote.said',{},c.q),h('dl',{},row('本体',c.b),row('写作',c.p),row('会多少字',c.z),row('见',c.s&&(c.s==='附赠小说'?c.s:`《${c.s}》`))))),
+  x?h('section.do.c-'+c.c,{},h('h2',{},c.do),halves(X[x.t](x,no),x.t)):null,turn)]}
+};
+function route(){
+ off.forEach(f=>f());off=[];
+ const k=decodeURIComponent(location.hash.replace(/^#\/?/,''))||'home';
+ const sec=C[k]?C[k].sec:/^wo/.test(k)?'cheng':['zi','ming','fan'].includes(k)?'ti':k;
+ const hua=k.startsWith('hua/')&&D.read[k.slice(4)]?k.slice(4):'';
+ const wk=k.startsWith('wo/')?k.slice(3):'';
+ const v=wk?P.wo(wk):hua?P.hua(hua):C[k]?P.card(k):(['zhong','keji','cheng','ti','wo','zi','ming','fan'].includes(k)?P[k]():P.home());
+ main.replaceChildren(...v.flat(9).filter(Boolean));
+ document.querySelectorAll('.top nav a').forEach(a=>a.getAttribute('href')==='#/'+sec?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ scrollTo({top:0,behavior:'instant'});if(route.n)main.focus({preventScroll:true});route.n=(route.n||0)+1}
+addEventListener('hashchange',e=>{if(location.hash==='#main'){history.replaceState(0,'','#/');return}route()});
+document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();main.focus()});
+route()})();
