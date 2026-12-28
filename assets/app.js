@@ -409,7 +409,7 @@ function street(op){
   [nm,op.spots].forEach(l=>l.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i))));
   box.className='c-'+C[j.to].c;box.replaceChildren(h('div.cap',{},h('div.who',{},h('h3',{},j.n),j.tag?h('span',{},'＊'+j.tag):null),lines0(j),h('p.into',{},'进入材料'),mats(j.m),h('p',{},h('a',{href:'#/'+j.to},'书里的一位，'+C[j.to].n))))};
  D.jie.forEach((j,i)=>{nm.push(h('button.pill',{type:'button',onclick:()=>go(i)},j.n))});
- op.spots=D.jie.map((j,i)=>h('button.spot',{type:'button','aria-label':j.n,style:`left:${j.at[0]}%;top:${j.at[1]}%;width:${j.at[2]}%;height:${j.at[3]}%`,onclick:()=>go(i)},h('span',{},j.n)));
+ op.spots=D.jie.map((j,i)=>h('button.spot',{type:'button','aria-label':j.n,style:`left:${j.at[0]}%;top:${j.at[1]}%;width:${j.at[2]}%;height:${j.at[3]}%`,tabindex:-1,onclick:()=>go(i),onmouseenter:()=>nm[i].classList.add('zhi'),onmouseleave:()=>nm[i].classList.remove('zhi')}));
  go(0);return h('div.street',{},h('div.names',{},nm),box)}
 
 const P={

@@ -48,7 +48,7 @@ p{margin:.5em 0}
 .open .say{font-size:clamp(18px,2vw,22px);max-width:34em;margin:.5em 0 0}
 .names{display:flex;flex-wrap:wrap;gap:10px}
 .pill,.names a{display:inline-block;border:0;border-radius:99px;background:#f2ecef;padding:8px 18px;text-decoration:none;line-height:1.6}
-.pill:hover,.names a:hover{background:#e6dce1}
+.pill:hover,.pill.zhi,.names a:hover{background:#e6dce1}
 .pill.on,.pill[aria-pressed=true]{background:var(--ink);color:#fff}
 .go{display:inline-block;border:0;border-radius:99px;background:var(--ink);color:#fff;padding:12px 26px;text-decoration:none;line-height:1.5}
 .go:hover{background:#4a3741}.go[disabled]{opacity:.45;cursor:default}
@@ -189,10 +189,7 @@ details{margin-top:18px;max-width:640px}summary{cursor:pointer;color:var(--sub)}
 .street{margin-top:26px}.street .cap{margin-top:16px}
 .who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:12px}.who span{font-weight:700;background:var(--c);border-radius:99px;padding:2px 14px}
 .hallcap{--c:var(--p)}
-.spot{position:absolute;border:0;background:none;border-radius:16px;padding:0;transition:box-shadow .2s}
-.spot span{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:#fff;border-radius:99px;padding:2px 12px;white-space:nowrap;font-size:15px;opacity:0;transition:opacity .2s}
-.spot:hover,.spot[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 5px #241a1f55}.spot:hover span,.spot:focus-visible span{opacity:1}
-@media(max-width:640px){.spot span{display:none}.spot[aria-pressed=true]{box-shadow:0 0 0 2px #fff}}
+.spot{position:absolute;border:0;background:none;padding:0}.spot:focus-visible{outline:0}   /* 图照原样，不加框；指着谁、选了谁，看图底下的名字 */
 .read{max-width:720px;margin-inline:auto;padding-top:clamp(18px,3vw,36px)}
 .read h1{font-size:clamp(32px,5vw,54px);margin:22px 0}.read h3{margin:44px 0 8px;font-size:26px}
 .read .tell,.read .quo{max-width:none;animation:none}.read .tell{margin:14px 0}.read .quo{margin:16px 0}
@@ -220,7 +217,7 @@ details{margin-top:18px;max-width:640px}summary{cursor:pointer;color:var(--sub)}
 .doors{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--gap)}.doors a{text-decoration:none;font-weight:700}.doors svg{display:block;width:100%;aspect-ratio:1;border-radius:18px;transition:transform .25s}.doors a:hover svg{transform:translateY(-4px)}.doors b{display:block;margin-top:7px}
 .lou7{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:clamp(20px,4vw,52px);align-items:start;margin-top:26px}
 .pou{position:relative;border-radius:24px;overflow:hidden}.pou svg{display:block;width:100%;height:auto}
-.hot button{position:absolute;border:0;background:none;padding:0;border-radius:10px}.hot button:hover{box-shadow:inset 0 0 0 4px #ffffffb0}.hot button[aria-pressed=true]{box-shadow:inset 0 0 0 5px #241a1f}
+.hot button{position:absolute;border:0;background:none;padding:0}.hot button:focus-visible{outline:0}.hot button:focus-visible span{outline:3px solid #3d7be0;outline-offset:2px}
 .hot span{opacity:0;position:absolute;left:8px;bottom:8px;background:#fff;border-radius:99px;padding:1px 12px;font-size:15px;font-weight:700}.hot button:hover span,.hot button:focus-visible span,.hot button[aria-pressed=true] span{opacity:1}.hot button[aria-pressed=true] span{background:var(--ink);color:#fff}
 .side{position:sticky;top:84px}.side .cap{margin-top:0;min-height:300px}.side .chips{margin-top:18px}.gap{height:8px}
 .jia2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px 34px;align-items:start;margin-top:20px}.one svg{display:block;width:100%;height:auto;max-height:520px;border-radius:20px}.jia .cap{margin-top:0;background:#ffffff90}.jia .cap .chips{margin-top:16px}
