@@ -21,10 +21,10 @@ const tell=s=>{live.textContent='';setTimeout(()=>live.textContent=s,30)};
 
 /* 图：网上按 tu/list.js；本机打开时直接看旁边的“图”文件夹。没有就留空位 */
 const SI=D.si,HJ=SI.home;
-const seen={},REDO={A3:4,A5:2,A7:2,A9:2,A14:2,A15:2,B3:2,B16:2}; /* 等重画的：号数不到就先留空位 */
+const seen={},REDO={A3:4,A5:2,A7:2,A9:2,A14:2,A15:2,B3:2,B16:2},SKIP=new Set(['B18_3']); /* 等重画的：号数不到就先留空位 */
 function find(no){
  return seen[no]||(seen[no]=new Promise(ok=>{
-  const list=TU[no]?['tu/'+TU[no]]:LOCAL?[6,5,4,3,2].map(n=>`../图/${no}_${n}.png`).concat(REDO[no]?[]:['png','jpg','jpeg','webp'].map(x=>'../图/'+no+'.'+x),no==='街口'?['../图/试画/甲.png']:[]):[];
+  const list=TU[no]?['tu/'+TU[no]]:LOCAL?[6,5,4,3,2].filter(n=>!SKIP.has(no+'_'+n)).map(n=>`../图/${no}_${n}.png`).concat(REDO[no]?[]:['png','jpg','jpeg','webp'].map(x=>'../图/'+no+'.'+x),no==='街口'?['../图/试画/甲.png']:[]):[];
   const go=()=>{const u=list.shift();if(!u)return ok(null);const i=new Image;i.onload=()=>ok(u);i.onerror=go;i.src=u};go()}))}
 const clean=s=>s.replace(/[：，。]$/,'');
 function pic(c,ar,eager){
@@ -399,7 +399,7 @@ function hall(x){
 function halves(k,t){k=k.flat(9).filter(Boolean);const m=k.filter(e=>e.classList&&e.classList.contains('more'));if(!m.length||['hear','fly','ban','jia'].includes(t))return k;return h('div.halves',{},h('div',{},k.filter(e=>!m.includes(e))),h('div',{},m))}
 
 /* 页 */
-const title=t=>document.title=(t?t+' · ':'')+'未来汉语+';
+const title=t=>document.title=(t?t+' · ':'')+'未来汉语＋';
 function tile(c){const w=!c.r.startsWith('3:4');return h('a.tile'+(w?'.w':''),{href:'#/'+c.no},pic(c),h('b',{},c.n),h('span',{},c.do))}
 const wallOf=k=>D.cards.filter(c=>c.sec===k&&!/^B[6789]$/.test(c.no));
 const NAME={zhong:'众生',keji:'科技',cheng:'城和家'};
