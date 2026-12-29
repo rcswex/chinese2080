@@ -251,3 +251,12 @@ details{margin-top:18px;max-width:640px}summary{cursor:pointer;color:var(--sub)}
 @keyframes yu{from{transform:translateY(-110%)}to{transform:translateY(220px)}}
 @media(prefers-reduced-motion:reduce){.yu span{animation:none;top:16px}}
 .tb.xi th,.tb.xi td{min-width:3.4em;padding-right:10px}
+
+/* 整本书 */
+.tome{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(24px,6vw,84px);align-items:center;scroll-margin-top:84px}
+.tome .cov{display:block;border-radius:6px;overflow:hidden;box-shadow:0 2px 6px #241a1f2e,0 24px 48px -18px #241a1f73;transition:transform .3s}.tome .cov:hover{transform:translateY(-4px)}
+.tome img{display:block;width:100%;height:auto}
+.tome .get{display:flex;align-items:center;gap:16px;margin:28px 0 0}.tome .go{padding:14px 34px;font-size:19px;font-weight:700}
+.tome small,.tome .alt{color:var(--sub);font-size:15px}.tome .alt{margin:14px 0 0}
+@media(max-width:640px){.tome{grid-template-columns:minmax(0,1fr);gap:26px}.tome .cov{width:min(62%,230px)}.top nav{gap:0}}
+@media(max-width:380px){.top nav a{padding:7px 6px;font-size:15px}}

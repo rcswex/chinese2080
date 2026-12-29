@@ -412,6 +412,13 @@ function street(op){
  op.spots=D.jie.map((j,i)=>h('button.spot',{type:'button','aria-label':j.n,style:`left:${j.at[0]}%;top:${j.at[1]}%;width:${j.at[2]}%;height:${j.at[3]}%`,tabindex:-1,onclick:()=>go(i),onmouseenter:()=>nm[i].classList.add('zhi'),onmouseleave:()=>nm[i].classList.remove('zhi')}));
  go(0);return h('div.street',{},h('div.names',{},nm),box)}
 
+/* 整本书：PDF 是按钮，epub 在底下作一行小字 */
+const tome=()=>h('section.part.tome',{id:'shu'},
+ h('a.cov',{href:'book/chinese2080.pdf',download:'《未来汉语＋》第二版 陈文戈.pdf',tabindex:-1,'aria-hidden':'true'},h('img',{src:'assets/cover.webp',alt:'',width:640,height:900})),
+ h('div',{},h('h2',{},'他们的话，书里还有很多'),h('p',{},'《未来汉语＋》，第二版。带你去看2080年。'),
+  h('p.get',{},h('a.go',{href:'book/chinese2080.pdf',download:'《未来汉语＋》第二版 陈文戈.pdf'},'下载 PDF'),h('small',{},'24 MB')),
+  h('p.alt',{},'在手机或阅读器上看，可以用 ',h('a',{href:'book/chinese2080.epub',download:'《未来汉语＋》第二版 陈文戈.epub'},'epub'),'，11 MB')));
+
 const P={
 hua(t){title(t);const f=D.read[t];return [h('div.wrap',{},h('article.read',{},h('p',{},h('button.pill',{type:'button',onclick(){route.n>1?history.back():location.hash='#/'}},'回到图上')),h('h1',{},segs(t)),f.map(b=>b.k==='t'?table(b.r):b.k==='cap'?h('p.tcap',{},b.t):one(b,b.w))))]},
 home(){title('');
@@ -420,6 +427,7 @@ home(){title('');
  find('街口').then(u=>{if(u){op.classList.add('img');op.replaceChildren(h('img',{src:u,alt:'2075年，南方一个小县城的街口，清晨'}),...op.spots)}});
  return [h('div.wrap',{},h('div.open',{},op,h('h1',{},segs('2080年，他们这样说话。')),h('p.say',{},'每个字您都认得。说话的有人，有猫，有鹦鹉，也有一台扫地的机器。点一位，听他说。'),
    h('p.where',{},h('b',{},'小城的街口'),'2075年，清晨。这只是一个小县城。'),street(op)),
+  tome(),
   h('section.part',{},h('div.head',{},h('h2',{},'跟两个孩子说句话'),h('a',{href:'#/A1'},'玲玲和俊宇')),h('div.do.c-y',{style:'margin-top:0'},X.hear({...D.x.A1,more:null}))),
   h('section.part',{},h('div.head',{},h('h2',{},'众生'),h('a',{href:'#/zhong'},'都看看')),h('div.wall',{},['A5','A17','A10','A16','A12','A15'].map(n=>tile(C[n])))),
   h('section.part',{},h('div.head',{},h('h2',{},'各回各的窝'),h('a',{href:'#/wo'},'从山上看到水底')),h('div.doors',{},['树','猫','蛇','鼠','蝙','鱼'].map(k=>{const w=SI.wo.find(w=>w.k===k);return h('a',{href:'#/wo/'+encodeURIComponent(k)},WO.draw([k],w.n+'的家'),h('b',{},w.n))}))),
@@ -457,7 +465,7 @@ function route(){
  const v=wk?P.wo(wk):hua?P.hua(hua):C[k]?P.card(k):(['zhong','keji','cheng','ti','wo','zi','ming','fan'].includes(k)?P[k]():P.home());
  main.replaceChildren(...v.flat(9).filter(Boolean));
  document.querySelectorAll('.top nav a').forEach(a=>a.getAttribute('href')==='#/'+sec?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- scrollTo({top:0,behavior:'instant'});if(route.n)main.focus({preventScroll:true});route.n=(route.n||0)+1}
+ scrollTo({top:0,behavior:'instant'});if(k==='shu')document.getElementById('shu').scrollIntoView({behavior:'instant'});if(route.n)main.focus({preventScroll:true});route.n=(route.n||0)+1}
 addEventListener('hashchange',e=>{if(location.hash==='#main'){history.replaceState(0,'','#/');return}route()});
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();main.focus()});
 route()})();
