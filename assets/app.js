@@ -75,7 +75,7 @@ hear(x){
     h('p',{},!n?'这一句里没有汉字。':k===0?'一个字也没有少。':k===n?'一个字也没有听见。':`${n}个字，${k}个是星。`),
     h('p.ans',{},h('small',{},`在书里，${who}说过`),h('b',{},a[0]),h('small',{},`《${a[1]}》`)))}))}
  hear();
- return [h('p.lead',{},'说句话给两个孩子听。他们的字库里没有的字，听见的是一颗星。'),
+ return [h('p.lead',{},'对两个孩子说一句话。字库中没有的字，他们听到的是一颗星。'),
   h('form.ask',{onsubmit:e=>{e.preventDefault();hear()}},inp,h('button.go',{},'说')),
   h('div.chips',{},x.ask.map(t=>h('button.pill',{type:'button',onclick:()=>{inp.value=t;hear()}},t))),ears,more(x.more)]},
 talk:x=>[x.lead&&h('p.lead',{},x.lead),talk(x.b),x.link&&h('p',{style:'margin-top:26px'},h('a',{href:'#/'+x.link[0]},x.link[1]))],
@@ -88,7 +88,7 @@ same(x){
   h('div.chips',{},x.chips.map(t=>h('button.pill',{type:'button',onclick:()=>say(t)},t))),box,more(x.after)]},
 glow(x){
  const b=h('button.bug',{type:'button',onclick(){b.classList.remove('lit');void b.offsetWidth;b.classList.add('lit');if(!shy&&!calm)later(()=>{b.classList.remove('lit');void b.offsetWidth;b.classList.add('lit')},1500);shy=1;later(()=>shy=0,2600)}},'点头');let shy=0;
- return [h('div.night',{},b),h('p.lead',{style:'margin-top:20px'},x.note[0].t),h('h3',{style:'margin-top:34px'},'虫人用得勤的几个字'),flips(x.rows)]},
+ return [h('div.night',{},b),h('p.lead',{style:'margin-top:20px'},x.note[0].t),h('h3',{style:'margin-top:34px'},'虫人常用的几个字'),flips(x.rows)]},
 hold(x){
  const w=h('span.heel',{'aria-hidden':'true'},'舞'),end=h('p.quo',{style:'visibility:hidden'},x.end),b=h('button.go',{type:'button',onclick(){w.classList.toggle('down');const d=w.classList.contains('down');end.style.visibility=d?'':'hidden';b.textContent=d?'再提起来':x.say;if(d)tell(x.end)}},x.say);
  return [all(x.before),h('div',{},w),end,b,more(x.after)]},
@@ -104,7 +104,7 @@ piano(x){
  const kid=h('button.pill',{type:'button',disabled:true,onclick(){sleep=!sleep;goal=sleep?.62:.24;kid.textContent=sleep?'孩子醒了':'第三排有个孩子睡着了';st.textContent=sleep?'慢下来了。':'又快了。'}},'第三排有个孩子睡着了');
  const b=h('button.go',{type:'button',onclick(){run=!run;b.textContent=run?'停':'弹';kid.disabled=!run;if(run){ac=ac||new (window.AudioContext||window.webkitAudioContext);ac.resume();beat()}else clearTimeout(t)}},'弹');
  off.push(()=>{run=0;clearTimeout(t);ac&&ac.close()});
- return [h('p.lead',{},'会出声。先请他弹，弹着弹着，看一眼第三排。'),keys,h('div.chips',{},b,kid),st,h('div.more',{},h('h3',{},'散了场，有人到后台来问'),talk(x.b))]},
+ return [h('p.lead',{},'会出声。先请他弹，弹着弹着，看一眼第三排。'),keys,h('div.chips',{},b,kid),st,h('div.more',{},h('h3',{},'散场以后，有人到后台来问'),talk(x.b))]},
 pages(x){
  const lou=x.lou&&floor(),pan=lou&&h('div.jing',{},lou);
  const dots=h('div.dots',{}),pg=h('div.page',{'aria-live':'polite'});let at=0;
@@ -133,14 +133,14 @@ tou:x=>projector(),
 person(x){
  const s=h('div.shi',{},'师父'),n=h('div.night.gone',{},s),st=h('p.count',{'aria-live':'polite'},'投屏');let on=1;
  const b=h('button.go',{type:'button',onclick(){on=!on;s.classList.toggle('x',!on);st.textContent=on?'投屏':'终投';b.textContent=on?'送他走':'请他来'}},'送他走');s.classList.add('gone');
- return [h('p.lead',{},'虚人来，叫投屏。虚人不见了，叫终投。'),n,st,b,h('div.more',{},h('h3',{},'他走了以后'),talk(x.b)),h('div.more',{},h('h3',{},'虚人怎么动'),flips(x.rows.map(r=>[r[0],r[2],'从前：'+r[1]])))]},
-bu:x=>[h('p.lead',{},'一份算寿数的报告，竖着写，从右往左读。看不懂不要紧，桌上的圆座会译。'),h('div.vert',{tabindex:'0'},x.v.map(l=>h('p',{},l))),talk(x.b),h('p',{style:'color:var(--sub)'},'这是编的，不是看病的建议。')],
+ return [h('p.lead',{},'虚人出现，称为投屏；虚人消失，称为终投。'),n,st,b,h('div.more',{},h('h3',{},'他走了以后'),talk(x.b)),h('div.more',{},h('h3',{},'虚人的移动方式'),flips(x.rows.map(r=>[r[0],r[2],'从前：'+r[1]])))]},
+bu:x=>[h('p.lead',{},'一份算寿数的报告，竖着写，从右往左读。看不懂也无妨，桌上的圆座可以翻译。'),h('div.vert',{tabindex:'0'},x.v.map(l=>h('p',{},l))),talk(x.b),h('p',{style:'color:var(--sub)'},'这是编的，不是看病的建议。')],
 touch(x){
  const o=h('p.count',{'aria-live':'polite'},'伸手。');let n=0;
  const w=h('button.wallx',{type:'button','aria-label':'一面墙，左半边是实的，右半边是虚的',onclick(e){const b=w.getBoundingClientRect(),px=e.clientX?e.clientX-b.left:b.width*.75,py=e.clientX?e.clientY-b.top:b.height/2;
   if(px<b.width/2){o.textContent='凉的，硬的。这一半是砖。';return}
   const r=x.rows[Math.min(n++,3)];const s=h('span',{style:`left:${px}px;top:${py}px`});w.append(s);setTimeout(()=>s.remove(),1200);o.textContent=`${r[0]}：${r[1]}。${r[2]}。`}});
- return [h('p.lead',{},'左半边是砌的，右半边是投出来的。两边都摸一摸，右边多摸几下。'),w,o,more(x.b)]},
+ return [h('p.lead',{},'左半边是砌成的，右半边是投影。两边都摸一摸，右边多摸几下。'),w,o,more(x.b)]},
 hall:x=>null,
 discs(x){
  const o=h('div',{'aria-live':'polite',style:'min-height:110px'}),bs=x.d.map((d,i)=>h('button.disc',{type:'button','aria-pressed':'false',onclick(){bs.forEach(b=>b.setAttribute('aria-pressed',b===bs[i]));o.replaceChildren(h('p.quo',{style:'margin-top:20px'},d[1]),d[2]?h('a',{href:'#/'+d[2]},d[3]):'')}},h('span',{},d[0]),h('i',{})));
@@ -151,7 +151,7 @@ ge(x){
  function go(){const [n,t]=S[r.value];v.textContent=n;o.replaceChildren(...x.lines.map(l=>h('p.heard',{},[...l].map(c=>t&&HAN.test(c)&&!t.includes(c)?h('s',{},'＊'):c))))}
  go();return [h('p.lead',{},x.lead),h('div.knobs',{},h('label',{},r,v)),o,more(x.b)]},
 ban:x=>banji(),chuang:x=>chuang(),fly:x=>fly(),yan:x=>yan(),duo:x=>duo(),
-jia:(x,no)=>[h('p.lead',{},no==='B38'||no==='B40'?'一家一家敲门。这一家叫什么，只许他自己说。':'敲敲门，问问这一家叫什么。'),jia(HJ[no])],
+jia:(x,no)=>[h('p.lead',{},no==='B38'||no==='B40'?'一家一家敲门。这一家叫什么，只许他自己说。':'敲门，问一问这一家叫什么。'),jia(HJ[no])],
 lamps(x){
  const c=h('p.count',{'aria-live':'polite'},'还没有人醒。'),bs=[];let n=0;
  const lit=b=>{if(b.classList.contains('lit'))return;b.classList.add('lit');b.setAttribute('aria-pressed','true');n++;c.textContent=n===bs.length?x.all:`亮了${n}盏。`};
@@ -191,7 +191,7 @@ function building(k0){
 
 /* 兽人的专用字 */
 function zipage(){
- const K=['','自己家里说','别家借去说','真人说'],COL=['o','y','b','r','k','p','g'];
+ const K=['','自家的说法','别家借用的说法','真人说'],COL=['o','y','b','r','k','p','g'];
  const big=h('div.zbig',{'aria-live':'polite'}),bs=[];
  const go=z=>{bs.forEach(([b,q])=>b.setAttribute('aria-pressed',String(q===z)));big.className='zbig c-'+z.c;
   big.replaceChildren(h('div.zc',{},h('b',{},z.ch),h('small',{},z.f)),h('div',{},[1,2,3].map(k=>{const u=z.u.filter(q=>q[0]===k);return u.length?h('div.lane.k'+k,{},h('small',{},K[k]),u.map(q=>h('p',{},q[1]))):null})))};
@@ -200,17 +200,17 @@ function zipage(){
  const sp=SI.niao,sb=h('div',{'aria-live':'polite'}),sbs=sp.map((r,i)=>h('button.pill',{type:'button',onclick:()=>sgo(i)},r[0]));
  const sgo=i=>{const r=sp[i];sbs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));sb.replaceChildren(h('dl.nx',{},h('dt',{},'说的是'),h('dd',{},r[1]),h('dt',{},'夸的说'),h('dd',{},r[2]),h('dt',{},'嫌的说'),h('dd',{},r[3])),r[4].length?all(r[4]):'')};sgo(0);
  return [h('div.zipage',{},h('div.fams',{},rows),h('div.zside',{},big)),
-  h('section.do.c-y',{},h('h2',{},'累了怎么说'),h('p.lead',{},'说的多是自己歇下来的样子。人躺着睡，说累趴了，是从前就有的话。'),h('div.halves',{},h('div',{},flips(SI.lei)),h('div',{},talk(SI.tai)))),
-  h('section.do.c-b',{},h('h2',{},'同是鸟话，看是谁说'),h('p.lead',{},'真人借鸟人的话来说，叫说鸟人话；猫人说，灯人说，叫说鸟话。'),h('div.chips',{},sbs),sb)]}
+  h('section.do.c-y',{},h('h2',{},'累的各种说法'),h('p.lead',{},'所说的多半是自己休息时的姿势。人躺着睡，说累趴了，这是以往就有的话。'),h('div.halves',{},h('div',{},flips(SI.lei)),h('div',{},talk(SI.tai)))),
+  h('section.do.c-b',{},h('h2',{},'同样是鸟话，要看由谁来说'),h('p.lead',{},'真人借用鸟人的说法，称为说鸟人话；猫人和灯人借用，称为说鸟话。'),h('div.chips',{},sbs),sb)]}
 
 /* 报批的窗口 */
 function chuang(){
- const o=h('div',{'aria-live':'polite'}),N=[['一位','单飞','鸟人单飞','早年一个人飞，要等半个月。'],['两位','双飞','','两位一起，叫双飞。早年凑不够三位，批起来慢。'],['三位','群飞','鸟人群飞','早年三位以上才批得快。后来当场报，当场准，由领头一位报。']];
+ const o=h('div',{'aria-live':'polite'}),N=[['一位','单飞','鸟人单飞','早年一位单独飞行，须等半个月。'],['两位','双飞','','两位一起，称为双飞。早年不足三位，审批便较慢。'],['三位','群飞','鸟人群飞','早年三位以上批准较快。后来当场申报，当场批准，由领头的一位申报。']];
  const bird=i=>{const s=sv('svg',{viewBox:'0 0 120 60','aria-hidden':'true'});s.append(sv('path',{d:'M6 22Q34 8 56 34L60 40L64 34Q86 8 114 22Q92 22 74 44L60 56L46 44Q28 22 6 22Z',fill:['#e2674f','#33405e','#3f8a64'][i]}));return s};
  const bs=N.map((n,i)=>h('button.pill',{type:'button',onclick:()=>go(i)},n[0]));
  const cut=h('div.cut',{'aria-live':'polite'},'鸟人群飞');
  const go=i=>{bs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));const n=N[i];o.replaceChildren(h('div.sky',{},Array.from({length:i+1},(_,k)=>bird(k))),h('p.big2',{},n[1]),n[2]?h('p',{},'表上写的是“'+n[2]+'”。'):'',h('p',{},n[3]))};go(0);
- return [h('p.lead',{},'早年起飞要到窗口报批。来了几位？窗口先看人数。'),h('div.chips',{},bs),o,h('div.more',{},h('h3',{},'底下的人抬头念'),h('p',{},'四个字，念的时候停在哪里，意思就在哪里。'),h('div.chips',{},h('button.pill',{type:'button',onclick(){cut.textContent='鸟人，群飞'}},'“人”字后头停一停'),h('button.pill',{type:'button',onclick(){cut.textContent='鸟，人群，飞'}},'不停')),cut),h('div.more',{},h('h3',{},'一口气能飞多远'),all(SI.xuhang),h('p',{},h('a',{href:'#/B35'},'看谁飞得远')))]}
+ return [h('p.lead',{},'早年起飞须到窗口报批。来了几位？窗口先看人数。'),h('div.chips',{},bs),o,h('div.more',{},h('h3',{},'地面上的人抬头念'),h('p',{},'同样四个字，停顿的位置不同，意思也不同。'),h('div.chips',{},h('button.pill',{type:'button',onclick(){cut.textContent='鸟人，群飞'}},'在“人”字后停顿'),h('button.pill',{type:'button',onclick(){cut.textContent='鸟，人群，飞'}},'不停')),cut),h('div.more',{},h('h3',{},'一口气能飞多远'),all(SI.xuhang),h('p',{},h('a',{href:'#/B35'},'看谁飞得远')))]}
 /* 鸟人眼睛里看见的：图里几个框是空的，字和数投进去。框的位置照 B43.png 量 */
 const QJ=n=>[...String(n).padStart(3,'0')].map(c=>'０１２３４５６７８９'[c]).join('');
 function mkYan(){
@@ -234,7 +234,7 @@ function yan(){
  const D=[()=>{YAN.say('塔台','降至１２０');YAN.aim(120)},()=>{YAN.say('左边','降至１２０');YAN.down(120)},()=>YAN.say('左边','诺'),()=>YAN.say('右边','降至１２０'),()=>YAN.say('右边','何故？'),()=>YAN.say('右边','降！'),()=>YAN.say('右边','见矣')];
  const b=h('button.go.next',{type:'button',onclick(){if(i>=L.length){i=0;box.replaceChildren();YAN.reset();b.textContent='塔台来话了';return}box.append(one(L[i],L[i].w==='高翎'?'':L[i].w));D[i++]();b.textContent=i<L.length?'接着听':'再飞一回'}},'塔台来话了');
  return [h('p.lead',{},'您现在是高翎，领着两位过江。说的是飞行话，字浮在自己眼前，直接上频道，投不出去；平常的话，瞥着谁，快速眨三下，才投给谁。'),scene,b,box,
-  h('p',{},'速，一小时飞多少公里；高，离地多少米；白三角是塔台要的高度。')]}
+  h('p',{},'速，每小时飞行的公里数；高，离地的米数；白三角是塔台要求的高度。')]}
 /* 舵舱里的两块屏：左边调度，右边来的信息。位置照 B46.png 量 */
 const PING=()=>{const s=sv('svg',{viewBox:'0 0 1672 941','aria-hidden':'true'}),T=(x,y,t)=>{const e=sv('text',{x,y,'text-anchor':'middle',class:'b'});e.textContent=t;return e};s.append(T(140,424,'调度'),T(411,424,'消息'));return h('div.yan',{},s)};
 function duo(){
@@ -243,7 +243,7 @@ function duo(){
  const rain=h('div.yu',{'aria-hidden':'true'},Array.from({length:14},(_,i)=>h('span',{style:`left:${i*7.1+1}%;animation-delay:${-(i*37%50)/10}s;animation-duration:${4+i*13%5}s`},W[i%6])));
  const b=h('button.go',{type:'button',onclick(){b.remove();o.replaceChildren(h('div.tb.xi',{},h('table',{},h('thead',{},h('tr',{},['给谁','哪里来','原话','急不急'].map(t=>h('th',{},t)))),h('tbody',{},R.map(r=>h('tr',{},r.map(t=>h('td',{},t))))))),h('p',{},'一边理，一边把主要的意思说给二狗听。'),...talk(SI.fx.xin))}},'伸手一扫');
  o.append(rain,b);
- return [h('p.lead',{},'各国的字像雨一样涌下来。扫一下，雨就理成了几栏。'),o,h('div.more',{},h('h3',{},'交到本人手里的，一字不改'),all(SI.fx.cuo))]}
+ return [h('p.lead',{},'各国文字像雨一样落下。扫一下，便整理成几栏。'),o,h('div.more',{},h('h3',{},'交到本人手里的，一字不改'),all(SI.fx.cuo))]}
 /* 地球上飞多远：一圈四万公里，对着的那一头两万公里 */
 function fly(){
  const S=sv('svg',{viewBox:'-130 -130 260 260',role:'img','aria-label':'一个地球，沿着边画出飞了多远'}),pt=(km,r=100)=>{const a=km/40000*2*Math.PI-Math.PI/2;return [Math.cos(a)*r,Math.sin(a)*r]};
@@ -251,10 +251,10 @@ function fly(){
  S.append(sv('circle',{r:100,fill:'#7cc0ff'}),sv('path',{d:'M-60 -62Q-20 -92 14 -72Q30 -50 6 -36Q-10 -10 -44 -18Q-78 -34 -60 -62ZM20 6Q58 -14 74 14Q70 52 40 62Q14 44 20 6ZM-62 26Q-34 14 -26 40Q-34 70 -54 64Q-74 48 -62 26Z',fill:'#8fcf7a'}),sv('circle',{r:100,fill:'none',stroke:'#fff','stroke-width':9,opacity:.75}),sv('circle',{cy:100,r:6,fill:'#fff',stroke:'#241a1f','stroke-width':3}),arc,dot);
  const o=h('div',{'aria-live':'polite'}),bs=SI.fly.map((f,i)=>h('button.pill',{type:'button',onclick:()=>go(i)},f[0]));let run=0;
  const put=km=>{const [x,y]=pt(km);arc.setAttribute('d',`M0 -100A100 100 0 0 1 ${x} ${y}`);dot.setAttribute('cx',x);dot.setAttribute('cy',y)};
- const go=i=>{const me=++run,f=SI.fly[i];bs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));o.replaceChildren(h('p.big2',{},i===0?'一二十公里':i===1?'不到2公里':i===6?'约20000公里':f[1]+'公里'),h('p',{},f[2]),f[1]<50?h('p',{},'图上看不出来，飞了。'):'');
+ const go=i=>{const me=++run,f=SI.fly[i];bs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));o.replaceChildren(h('p.big2',{},i===0?'一二十公里':i===1?'不到2公里':i===6?'约20000公里':f[1]+'公里'),h('p',{},f[2]),f[1]<50?h('p',{},'图上无法看出，确实飞了。'):'');
   const t0=performance.now(),T=calm?1:500+f[1]/20000*2600;(function st(t){if(me!==run||!S.isConnected&&t>t0+99)return;const u=Math.min(1,Math.max(0,(t-t0)/T));put(f[1]*(1-(1-u)**2)||1);if(u<1)requestAnimationFrame(st)})(t0)};go(0);
- const L=h('div',{},h('p.lead',{},'地球一圈约四万公里，正对着的那一头是两万公里。点一位，看牠飞到哪里。麻雀到塍鹬，都是真鸟今天记下来的数。'),h('div.chips',{},bs),o);
- return [h('div.qiu',{},h('div.ball',{},S),L),h('div.more',{},h('h3',{},'可是去火星，祂也得坐船'),talk(SI.kun),h('p',{},'飞惯了的，忽然飞不成，浑身不舒服，叫困笼子。'))]}
+ const L=h('div',{},h('p.lead',{},'地球一周约四万公里，正对面相距两万公里。点一位，看牠能飞到哪里。从麻雀到塍鹬，都是今天真实记录的数据。'),h('div.chips',{},bs),o);
+ return [h('div.qiu',{},h('div.ball',{},S),L),h('div.more',{},h('h3',{},'但是去火星，祂也须坐船'),talk(SI.kun),h('p',{},'习惯飞行的，忽然无法飞行，全身不适，称为困笼子。'))]}
 
 /* 两种班 */
 function banji(){
@@ -272,8 +272,8 @@ function banji(){
  hun.append(sv('path',{d:'M836 176Q848 160 862 172Q868 196 852 206Q836 208 832 224Q826 196 836 176Z',fill:'#5a86c9'}),sv('path',{d:'M862 176l12 4l-12 4Z',fill:'#f0a030'}),sv('circle',{cx:854,cy:178,r:2.4,fill:'#231b1b'}));
  s.append(chuan,hun);const box=h('div.ban.c',{},s),ta=h('div',{'aria-live':'polite'});let m=0;
  const b=h('button.go',{type:'button',onclick(){m=!m;draw()}},'');
- const draw=()=>{box.classList.toggle('hun',!!m);b.textContent=m?'搬回来':'把桌椅搬走';ta.replaceChildren(h('h3',{style:'margin-top:20px'},m?'混合班':'传统班'),h('p',{},m?'不管人种，不管物种。有的坐不住，有的坐不下，桌椅就不摆了，要用什么，自己带来。':'有桌椅，穿校服。'),m?all([{k:'d',w:'老师',t:'都坐好。'},{k:'p',t:'（马同学站着，猫同学蜷着，鸟同学蹲着。）'},{k:'d',w:'老师',t:'……都好就行。'}]):'')};draw();
- return [box,h('p',{style:'margin-top:18px'},b),ta,h('p',{style:'margin-top:26px'},h('a',{href:'#/A3'},'去看传统班的那一课'))]}
+ const draw=()=>{box.classList.toggle('hun',!!m);b.textContent=m?'搬回来':'把桌椅搬走';ta.replaceChildren(h('h3',{style:'margin-top:20px'},m?'混合班':'传统班'),h('p',{},m?'不论人种，不论物种。有的无法久坐，有的坐不下，便不再摆放桌椅，需要什么，自己带来。':'有桌椅，穿校服。'),m?all([{k:'d',w:'老师',t:'都坐好。'},{k:'p',t:'（马同学站着，猫同学蜷着，鸟同学蹲着。）'},{k:'d',w:'老师',t:'……都好就行。'}]):'')};draw();
+ return [box,h('p',{style:'margin-top:18px'},b),ta,h('p',{style:'margin-top:26px'},h('a',{href:'#/A3'},'看传统班的那一课'))]}
 
 /* 身份证 */
 function idcard(){
@@ -281,10 +281,10 @@ function idcard(){
  const [a,xi]=f('姓，用汉字写','奥孔约',''),[b,mi]=f('中国名字','小明','可以空着'),[c,yu]=f('原名，照原来的文字写','','可以空着');
  const card=h('div.idc',{'aria-live':'polite'}),nb=h('div.talk',{});
  function draw(){const x=xi.value.trim(),m=mi.value.trim(),y=yu.value.trim(),dot=[...x].length>1||y,full=x&&m?x+(dot?'·':'')+m:x||m;
-  card.replaceChildren(h('small',{},'姓名'),h('b',{class:[...full].length>8?'s':''},full||'　'),h('dl',{},h('dt',{},'原名'),h('dd',{},y||'（空着）'),h('dt',{},'中国名字'),h('dd',{},m||'（空着）')),h('p',{},'人种没有这一栏。'));
+  card.replaceChildren(h('small',{},'姓名'),h('b',{class:[...full].length>8?'s':''},full||'　'),h('dl',{},h('dt',{},'原名'),h('dd',{},y||'（空着）'),h('dt',{},'中国名字'),h('dd',{},m||'（空着）')),h('p',{},'人种则不设栏目。'));
   nb.replaceChildren(...(x?[one({k:'d',w:'邻居',t:'小'+x+'，吃了没有？'},'邻居'),one({k:'d',w:x+(m?(dot?'·':'')+m:''),t:'没有！'},'邻居')]:[one({k:'d',w:'连办事员',t:'姓什么？'},'连办事员')]))}
  draw();
- return h('div.halves',{},h('div',{},h('h2',{},'在窗口填一填'),h('div.form',{},a,b,c),card,h('p',{style:'font-size:15px;color:var(--sub)'},'您填的只留在这一页上，不会传出去。中国名字只取名，不取中国姓。')),h('div',{},h('h3',{},'下了楼，碰见邻居'),nb,h('div.more',{},h('h3',{},'2055年，窗口'),talk(SI.ming))))}
+ return h('div.halves',{},h('div',{},h('h2',{},'在窗口填一填'),h('div.form',{},a,b,c),card,h('p',{style:'font-size:15px;color:var(--sub)'},'您填写的内容只留在这一页上，不会传出。中国名字只取名，不取中国姓。')),h('div',{},h('h3',{},'下了楼，碰见邻居'),nb,h('div.more',{},h('h3',{},'2055年，窗口'),talk(SI.ming))))}
 
 /* 返话 */
 function fanhua(){
@@ -316,7 +316,7 @@ function projector(no='B1'){
  const cs=V.map((v,i)=>h('button.c-'+v,{type:'button','aria-label':NM[i],'aria-pressed':String(!i),onclick(){cs.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));out.style.setProperty('--tc',T[i]);out.style.setProperty('--td',DK[i])}}));
  const off1=h('button.pill',{type:'button',onclick(){const f=st.classList.toggle('off');off1.textContent=f?'投屏':'终投'}},'终投'),back=h('button.pill',{type:'button',onclick(){sz=1;ry=rx=0;S.value=100;R.value=0;put()}},'放正');
  fit();
- return [h('p.lead',{},'打几个字，投到眼前。拿手指一撑就大了，一拨就转；用鼠标，拖着转，滚轮放大。'),h('div.ask',{},inp,off1),st,
+ return [h('p.lead',{},'输入几个字，投到眼前。用手指撑开可以放大，拨动可以旋转；使用鼠标时，拖动旋转，滚轮放大。'),h('div.ask',{},inp,off1),st,
   h('div.knobs',{},h('label',{},'大小',S),h('label',{},'转',R),h('div',{style:'display:flex;gap:16px;align-items:center;flex-wrap:wrap'},h('div.cols',{},cs),back))]}
 
 const NS='http://www.w3.org/2000/svg';
@@ -425,7 +425,7 @@ home(){title('');
  const S=[['y','明天我去看你。','B15'],['o','我信，你中午吃了蒜。','A8'],['r','何故须走？','A10'],['b','祝您生活愉快。','A11'],['k','放。','A12'],['g','摸着没影。','B4'],['p','站稳了，到了。','B5']];
  const op=h('div.pic',{},h('div.mosaic',{},S.map(s=>h('a.c-'+s[0],{href:'#/'+s[2]},s[1]))));
  find('街口').then(u=>{if(u){op.classList.add('img');op.replaceChildren(h('img',{src:u,alt:'2075年，南方一个小县城的街口，清晨'}),...op.spots)}});
- return [h('div.wrap',{},h('div.open',{},op,h('h1',{},segs('2080年，他们这样说话。')),h('p.say',{},'每个字您都认得。说话的有人，有猫，有鹦鹉，也有一台扫地的机器。点一位，听他说。'),
+ return [h('div.wrap',{},h('div.open',{},op,h('h1',{},segs('2080年，他们这样说话。')),h('p.say',{},'每个字您都认识。说话的有人，有猫，有鹦鹉，也有一台扫地的机器。点一位，听他说。'),
    h('p.where',{},h('b',{},'小城的街口'),'2075年，清晨。这只是一个小县城。'),street(op)),
   tome(),
   h('section.part',{},h('div.head',{},h('h2',{},'跟两个孩子说句话'),h('a',{href:'#/A1'},'玲玲和俊宇')),h('div.do.c-y',{style:'margin-top:0'},X.hear({...D.x.A1,more:null}))),
@@ -433,25 +433,25 @@ home(){title('');
   h('section.part',{},h('div.head',{},h('h2',{},'各回各的窝'),h('a',{href:'#/wo'},'从山上看到水底')),h('div.doors',{},['树','猫','蛇','鼠','蝙','鱼'].map(k=>{const w=SI.wo.find(w=>w.k===k);return h('a',{href:'#/wo/'+encodeURIComponent(k)},WO.draw([k],w.n+'的家'),h('b',{},w.n))}))),
   h('section.part',{},h('div.head',{},h('h2',{},'站着不动，走四座城'),h('a',{href:'#/B5'},'体验馆')),hall(D.x.B5)),
   h('section.part',{},h('div.head',{},h('h2',{},'科技'),h('a',{href:'#/keji'},'都看看')),h('div.wall',{},['B1','B14','B4','B15'].map(n=>tile(C[n])))))]},
-zhong(){title('众生');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'众生'),h('p',{},'有的生来就是，有的是后来转的，有的是做出来的。站在街上，不一定看得出来，一开口就分得出。')),h('div.wall',{},wallOf('zhong').map(tile)))]},
-keji(){title('科技');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'科技'),h('p',{},'字和人投到眼前，人站着不动，景自己过来。还有一颗早上按一下的小钮。')),h('div.wall',{},wallOf('keji').map(tile)))]},
+zhong(){title('众生');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'众生'),h('p',{},'有的生来便是，有的后来转成，有的由人制造。站在街上，未必看得出来，一开口便能分辨。')),h('div.wall',{},wallOf('zhong').map(tile)))]},
+keji(){title('科技');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'科技'),h('p',{},'字和人投到眼前，人站着不动，景物自行到来。还有一个每天早上按一下的小按钮。')),h('div.wall',{},wallOf('keji').map(tile)))]},
 cheng(){title('城和家');const L=wallOf('cheng'),home=/^B(3[3-9]|4[01])$/;
- return [h('div.wrap',{},h('div.intro',{},h('h1',{},'城和家'),h('p',{},'先到大街上走一走，再一家一家敲门。')),h('div.wall',{},L.filter(c=>!home.test(c.no)).map(tile)),
+ return [h('div.wrap',{},h('div.intro',{},h('h1',{},'城和家'),h('p',{},'先到大街上走一走，再逐家敲门。')),h('div.wall',{},L.filter(c=>!home.test(c.no)).map(tile)),
   h('section.part',{},h('div.head',{},h('h2',{},'各回各的窝'),h('a',{href:'#/wo'},'从山上看到水底')),h('div.wall',{style:'margin-top:0'},L.filter(c=>home.test(c.no)).map(tile))))]},
-wo(k){title('各回各的窝');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'各回各的窝'),h('p',{},'散了会，各回各的窝。司机得一位一位问清楚，回的是哪一样。从山上到水底，点一家，听听他自己怎么叫。')),building(k))]},
-zi(){title('兽人的专用字');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'兽人的专用字'),h('p',{},'字您都认得。各家拿它说什么，就不一定了。')),zipage())]},
-ming(){title('姓什么');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'姓什么？'),h('p',{},'各地来的人多了，姓跟名分开办。外国姓用汉字写出来，也是姓。您也来办一张。')),h('section.do.c-g',{},idcard()))]},
-fan(){title('返话');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'返话'),h('p',{},'托一件事，对面把要办的一条一条返回来。一听就知道，对面是AI。')),h('section.do.c-b',{},fanhua()))]},
+wo(k){title('各回各的窝');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'各回各的窝'),h('p',{},'散会以后，各自回家。司机须逐一问清，回的是哪一种。从山上到水底，点一家，听听他自己如何称呼。')),building(k))]},
+zi(){title('兽人的专用字');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'兽人的专用字'),h('p',{},'字您都认识，各家用它表示什么，则未必相同。')),zipage())]},
+ming(){title('姓什么');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'姓什么？'),h('p',{},'各地来的人日益增多，姓与名分开办理。外国姓用汉字写出，同样是姓。您也可以办理一张。')),h('section.do.c-g',{},idcard()))]},
+fan(){title('返话');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'返话'),h('p',{},'托付一件事，对方把要办的逐条返回。一听便知，对方是AI。')),h('section.do.c-b',{},fanhua()))]},
 ti(){title('体验');const NEW=[['wo','o','敲十七家的门','各回各的窝'],['zi','r','一个字，三家说','兽人的专用字'],['B32','b','到窗口报一报','单飞，双飞，群飞'],['B35','p','看谁飞得远','飞到对着的那一头'],['A23','g','把桌椅拿掉','传统班和混合班'],['ming','g','办一张身份证','姓什么？'],['fan','b','托AI办一件事','返话']];
  const nw=h('section.part',{style:'margin-top:52px'},h('h2',{style:'margin-bottom:18px'},'新添的'),h('div.flips',{},NEW.map(([k,c,a,b])=>h('a.flip.c-'+c,{href:'#/'+k,style:'background:var(--c);text-decoration:none'},h('b',{},a),h('small',{style:'color:var(--ink)'},b)))));
  const G=[['说',['A1','A11','A18','A19','A22']],['看',['B1','B5','B4','B12','B14']],['听',['B16','A13','A4','A17','B15']]];
- return [h('div.wrap',{},h('div.intro',{},h('h1',{},'体验'),h('p',{},'每一样一两分钟，不用按次序。')),nw,G.map(([n,l])=>h('section.part',{style:'margin-top:52px'},h('h2',{style:'margin-bottom:18px'},n),h('div.flips',{},l.map(k=>h('a.flip.c-'+C[k].c,{href:'#/'+k,style:'background:var(--c);text-decoration:none'},h('b',{},C[k].do),h('small',{style:'color:var(--ink)'},C[k].n)))))))]},
+ return [h('div.wrap',{},h('div.intro',{},h('h1',{},'体验'),h('p',{},'每一项一两分钟，不必按照次序。')),nw,G.map(([n,l])=>h('section.part',{style:'margin-top:52px'},h('h2',{style:'margin-bottom:18px'},n),h('div.flips',{},l.map(k=>h('a.flip.c-'+C[k].c,{href:'#/'+k,style:'background:var(--c);text-decoration:none'},h('b',{},C[k].do),h('small',{style:'color:var(--ink)'},C[k].n)))))))]},
 card(no){
  if(/^B[6789]$/.test(no))no='B5';
  const c=C[no],x=D.x[no],row=(k,v)=>v?[h('dt',{},k),h('dd',{},v)]:[];title(c.n);
  const L=wallOf(c.sec),i=L.indexOf(c),a=L[(i-1+L.length)%L.length],b=L[(i+1)%L.length];
  const turn=h('nav.turn',{'aria-label':'前后'},h('a',{href:'#/'+a.no},h('small',{},'前一张'),a.n),h('a',{href:'#/'+b.no},h('small',{},'后一张'),b.n));
- if(x&&x.t==='hall')return [h('div.wrap',{},hall(x),h('div.intro',{},h('h1',{},'体验馆'),h('p',{},'步定景移。一处投一刻钟，投完了，原地换一处。这里不用等那么久。'),h('p',{style:'color:var(--sub);font-size:16px'},'见附赠小说')),turn)];
+ if(x&&x.t==='hall')return [h('div.wrap',{},hall(x),h('div.intro',{},h('h1',{},'体验馆'),h('p',{},'步定景移。每处投影一刻钟，结束以后，原地更换一处。这里无须等那么久。'),h('p',{style:'color:var(--sub);font-size:16px'},'见附赠小说')),turn)];
  return [h('div.wrap',{},h('article.card'+(c.r==='3:4'?'.tall':''),{},h('div.c-'+c.c,{},pic(c,ratio(c),1),c.pl?h('p.where',{},c.pl):null,cap(D.caps[no])),h('div',{},h('h1',{style:'font-size:clamp(30px,3.6vw,46px)'},c.n),
    c.q&&h('blockquote.said',{},c.q),h('dl',{},row('本体',c.b),row('写作',c.p),row('会多少字',c.z),row('见',c.s&&(c.s==='附赠小说'?c.s:`《${c.s}》`))))),
   x?h('section.do.c-'+c.c,{},h('h2',{},c.do),halves(X[x.t](x,no),x.t)):null,turn)]}
