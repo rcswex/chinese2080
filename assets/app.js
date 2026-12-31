@@ -21,7 +21,7 @@ const tell=s=>{live.textContent='';setTimeout(()=>live.textContent=s,30)};
 
 /* 图：网上按 tu/list.js；本机打开时直接看旁边的“图”文件夹。没有就留空位 */
 const SI=D.si,HJ=SI.home;
-const seen={},REDO={A3:4,A5:2,A7:2,A9:2,A14:2,A15:2,B3:2,B16:2},SKIP=new Set(['B18_3']); /* 等重画的：号数不到就先留空位 */
+const seen={},REDO={A3:4,A5:2,A7:2,A9:2,A14:2,A15:2,B3:2,B16:2},SKIP=new Set(['B18_3','B103','B114']); /* 等重画的：号数不到就先留空位 */
 function find(no){
  return seen[no]||(seen[no]=new Promise(ok=>{
   const list=TU[no]?['tu/'+TU[no]]:LOCAL?[6,5,4,3,2].filter(n=>!SKIP.has(no+'_'+n)).map(n=>`../图/${no}_${n}.png`).concat(REDO[no]?[]:['png','jpg','jpeg','webp'].map(x=>'../图/'+no+'.'+x),no==='街口'?['../图/试画/甲.png']:[]):[];
@@ -33,7 +33,7 @@ function pic(c,ar,eager){
  if(HJ[c.no]){box.classList.add('hua');box.replaceChildren(WO.draw(HJ[c.no].length>2?(c.no==='B38'?['狗','马','牛']:['鸡','熊']):HJ[c.no],c.alt))} /* 图没到，先用自己画的 */
  find(c.no).then(u=>{if(u)box.replaceChildren(h('img',{src:u,alt:c.alt,loading:eager?null:'lazy',decoding:'async'}));
   if(u&&eager&&c.no==='B16'){const l=floor();box.append(l);l.go(7)}
-  if(u&&eager&&c.no==='B43')box.append(mkYan().el);if(u&&eager&&c.no==='B46')box.append(PING())}); /* 新图里那片光是空的，数字投进去 */
+  if(u&&eager&&c.no==='B43')box.append(mkYan().el);if(u&&eager&&c.no==='B46')box.append(PING());if(u&&XIE[c.no])box.append(XIE[c.no]())}); /* 新图里那片光是空的，数字投进去 */
  return box}
 const segs=s=>(s.match(/[^，。？！]+[，。？！”]*/g)||[s]).map(t=>h('span.seg',{},t));
 const ratio=c=>c.r.replace(':','/');
@@ -237,6 +237,9 @@ function yan(){
   h('p',{},'速，每小时飞行的公里数；高，离地的米数；白三角是塔台要求的高度。')]}
 /* 舵舱里的两块屏：左边调度，右边来的信息。位置照 B46.png 量 */
 const PING=()=>{const s=sv('svg',{viewBox:'0 0 1672 941','aria-hidden':'true'}),T=(x,y,t)=>{const e=sv('text',{x,y,'text-anchor':'middle',class:'b'});e.textContent=t;return e};s.append(T(140,424,'调度'),T(411,424,'消息'));return h('div.yan',{},s)};
+/* 空着的屏和纸，字由网页写上。位置照 B100.png、B114_2.png 量 */
+const ZI=(c,...k)=>{const s=sv('svg',{viewBox:'0 0 1672 941','aria-hidden':'true'});s.append(...k.map(([x,y,t])=>{const e=sv('text',{x,y,'text-anchor':'middle',class:c});e.textContent=t;return e}));return h('div.yan',{},s)};
+const XIE={B100:()=>ZI('ping',[832,392,'𪚥仌齉爩']),B114:()=>ZI('mo',...[...'高毋近旱'].map((t,i)=>[738,218+i*32,t]),...[...'下毋近水'].map((t,i)=>[676,218+i*32,t]))};
 function duo(){
  const R=[['林晓','中国','钥匙在哪儿？','急'],['苏轼','中国','吃了吗？','不急'],['爱因斯坦','德国','Ist dir kalt?','不急'],['居里夫人','波兰','Jest ci zimno?','不急']];
  const o=h('div',{'aria-live':'polite'}),W=['吃了吗？','钥匙在哪儿？','Ist dir kalt?','到了没有？','Jest ci zimno?','吃了吗？'];
@@ -456,8 +459,8 @@ function street(op){
 const tome=()=>h('section.part.tome',{id:'shu'},
  h('a.cov',{href:'book/chinese2080.pdf',download:'《未来汉语＋》第二版 陈文戈.pdf',tabindex:-1,'aria-hidden':'true'},h('img',{src:'assets/cover.webp',alt:'',width:640,height:900})),
  h('div',{},h('h2',{},'他们的话，书里还有很多'),h('p',{},'《未来汉语＋》，第二版。带你去看2080年。'),
-  h('p.get',{},h('a.go',{href:'book/chinese2080.pdf',download:'《未来汉语＋》第二版 陈文戈.pdf'},'下载 PDF'),h('small',{},'24 MB')),
-  h('p.alt',{},'在手机或阅读器上看，可以用 ',h('a',{href:'book/chinese2080.epub',download:'《未来汉语＋》第二版 陈文戈.epub'},'epub'),'，11 MB')));
+  h('p.get',{},h('a.go',{href:'book/chinese2080.pdf',download:'《未来汉语＋》第二版 陈文戈.pdf'},'下载 PDF'),h('small',{},'22 MB')),
+  h('p.alt',{},'在手机或阅读器上看，可以用 ',h('a',{href:'book/chinese2080.epub',download:'《未来汉语＋》第二版 陈文戈.epub'},'epub'),'，12 MB')));
 
 const P={
 hua(t){title(t);const f=D.read[t];return [h('div.wrap',{},h('article.read',{},h('p',{},h('button.pill',{type:'button',onclick(){route.n>1?history.back():location.hash='#/'}},'回到图上')),h('h1',{},segs(t)),f.map(b=>b.k==='t'?table(b.r):b.k==='cap'?h('p.tcap',{},b.t):one(b,b.w))))]},
@@ -501,7 +504,7 @@ card(no){
   x?h('section.do.c-'+c.c,{},h('h2',{},c.do),halves(X[x.t](x,no),x.t)):null,turn)]}
 };
 /* 新结构：八个栏目，栏目底下放模块。旧网址都还在 */
-const YEAR={A1:2057,A2:2057,A3:2070,A4:2067,A7:2065,A14:2057,A22:2072,B1:2060,B11:2075,B12:2040,B13:2055,B14:2047,B50:2063,B54:2075,B55:2065,B56:2080,B57:2080,B58:2080,B59:2080,B60:2080,B61:2080,B62:2080,B63:2075,B64:2075,B65:2065,B66:2075,B67:2075,B68:2075,B69:2075,B70:2075,B71:2040,B72:2057,B73:2052,B74:2062,B75:2076,B76:2078,B77:2078,B78:2050,B79:2076,B80:2055,B81:2070,B82:2069,B83:2070,B84:2061,B85:2066,B86:2074,B87:2070,B88:2080,B89:2066,B90:2075,B91:2075,B92:2075,B93:2080,B94:2071,B95:2077,B96:2060,B97:2060,B98:2040};
+const YEAR={A1:2057,A2:2057,A3:2070,A4:2067,A7:2065,A14:2057,A22:2072,B1:2060,B11:2075,B12:2040,B13:2055,B14:2047,B50:2063,B54:2075,B55:2065,B56:2080,B57:2080,B58:2080,B59:2080,B60:2080,B61:2080,B62:2080,B63:2075,B64:2075,B65:2065,B66:2075,B67:2075,B68:2075,B69:2075,B70:2075,B71:2040,B72:2057,B73:2052,B74:2062,B75:2076,B76:2078,B77:2078,B78:2050,B79:2076,B80:2055,B81:2070,B82:2069,B83:2070,B84:2061,B85:2066,B86:2074,B87:2070,B88:2080,B89:2066,B90:2075,B91:2075,B92:2075,B93:2080,B94:2071,B95:2077,B96:2060,B97:2060,B98:2040,B99:2075,B100:2075,B101:2075,B102:2075,B103:2075,B104:2075,B105:2075,B106:2075,B107:2075,B108:2075,B109:2075,B110:2075,B111:2075,B112:2075,B114:2075};
 const has=n=>C[n]&&!/^B[6789]$/.test(n);
 const QUN=[
  ['人','真人和AI人','有的生来是人，有的由人做成，在同一条街上过日子。','A1',['A2','A3','A4','B72','B57','B63','B88','B89','B94','B96','A21','B79']],
@@ -511,6 +514,7 @@ const QUN=[
  ['虚人','虚人和神人','一种伸手会穿过去，一种手能变成别的。','A15',['A14','B20','B24','B25']],
  ['工人','工人和小库','整天在帮忙，话不多。','A11',['B52','A16']]];
 const GAO=[
+ ['天舟','一座会飞的城','#1b1430','#ffe9c9',['B99','B100','B102','B101','B104','B114','B103','B111','B112','B110','B109','B108','B107','B105','B106','B113']],
  ['火星','走二十分钟的信','#3b1713','#ffd9c9',['B29','B55']],
  ['月球','抬头看得见地球','#15151f','#e9e6ff',['B30','B54','B83','B31']],
  ['天上','先报批，后起飞','#2f6fb5','#eaf5ff',['B42','B32','B64','B35']],
@@ -593,7 +597,7 @@ zhong(){title('众生');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'众�
  kuai('mao','同一张沙发，四样猫','',h('div.do.c-o',{style:'margin-top:0'},X.cats(D.x.A20))),
  kuai('zi','认得字，未必认得意思','',men([['zi','r','一个字，三家说','兽人的专用字'],['wo','o','敲十七家的门','各回各的窝'],['A21','g',C.A21.do,'译人'],['A9','y',C.A9.do,'萤火虫人']])),
  kuai('ming','到窗口办一张身份证','',idcardBox()))]},
-cheng(){title('城和家');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'城和家'),h('p',{},'从火星往下走，经过月球和屋顶，一直走到水底。每一层都住着人。'),jump([...GAO.map((g,i)=>['g'+i,g[0]]),['wo','一栋楼']]))),
+cheng(){title('城和家');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'城和家'),h('p',{},'从天舟往下走，经过火星、月球和屋顶，一直走到水底。每一层都住着人。'),jump([...GAO.map((g,i)=>['g'+i,g[0]]),['wo','一栋楼']]))),
  h('div.gao',{},GAO.map((g,i)=>h('section.ceng',{id:'k-g'+i,style:`background:linear-gradient(${g[2]} 72%,${(GAO[i+1]||g)[2]});color:${g[3]}`},h('div.wrap',{},h('div.head',{},h('h2',{},g[0]),h('span',{},g[1])),strip(g[4]))))),
  h('div.wrap',{},kuai('wo','各回各的窝','从山上看到水底，点一家',building('树')))]},
 keji(){title('科技');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'科技'),h('p',{},'字和人投到眼前，人站着不动，景物自行到来。还有一个每天早上按一下的小按钮。'),jump([['ji','六样东西'],['tou','投几个字'],['guan','体验馆'],['deng','一栋楼的灯']])),
@@ -622,7 +626,7 @@ P.card=(old=>no=>{const v=old(no);if(/^B[56789]$/.test(no))return v;
  const c=C[no],p=D.caps[no],y=YEAR[no],used=new Set([no]),pick=l=>{const r=l.filter(n=>has(n)&&!used.has(n)).slice(0,6);r.forEach(n=>used.add(n));return r};
  const same=p?pick(D.cards.filter(q=>D.caps[q.no]&&D.caps[q.no].m.some(m=>p.m.includes(m))).map(q=>q.no)):[];
  const g=[...QUN.map(q=>[q[1],[q[3],...q[4]]]),...JI.map(q=>[q[1],[q[3],...q[4]]]),...GAO.map(q=>[q[0],q[4]]),['台上',[...TAISET]]].find(q=>q[1].includes(no));
- const near=g?pick(g[1]):[],yr=y?pick(D.cards.filter(q=>YEAR[q.no]&&Math.abs(YEAR[q.no]-y)<3).map(q=>q.no)):[],ws=words(no);
+ const gi=g?g[1].indexOf(no):0,near=g?pick([...g[1].slice(gi+1),...g[1].slice(0,gi)]):[],yr=y?pick(D.cards.filter(q=>YEAR[q.no]&&Math.abs(YEAR[q.no]-y)<3).map(q=>q.no)):[],ws=words(no);
  const T=[['同一话里',same,''],[g?g[0]:'',near,''],[y?y+'年前后':'',yr,y?'nian/'+Math.max(2035,Math.min(2080,Math.floor(y/5)*5)):'']].filter(t=>t[1].length);
  if(!T.length&&!ws.length)return v;
  const o=h('div',{'aria-live':'polite'}),bs=T.map((t,i)=>h('button.pill',{type:'button',onclick:()=>go(i)},t[0]));

@@ -245,6 +245,7 @@ details{margin-top:18px;max-width:640px}summary{cursor:pointer;color:var(--sub)}
 .pic>.yan{position:absolute;inset:0;pointer-events:none}.yan svg{display:block;width:100%;height:100%}
 .yan text{fill:#fff;font-weight:700;paint-order:stroke;stroke:#0b2c4ecc;stroke-width:7px;stroke-linejoin:round}
 .yan .b{font-size:46px}.yan .k{font-size:36px;font-weight:700;stroke-width:5px}.yan .v{font-size:56px;stroke:none}.yan .n{fill:#0b2c4ee6;stroke:#fff;stroke-width:3}.yan .m{fill:#fff;stroke:#0b2c4e;stroke-width:3}
+.yan .ping{fill:#063b44;stroke:#ffffffb0;stroke-width:5px;font-family:var(--dis);font-size:148px}.yan .mo{fill:#1d1511;stroke:none;font-family:var(--dis);font-size:31px}
 .yan .q{fill:#0b2c4ee6;stroke:#fff;stroke-width:3}.yan .t{font-size:48px;stroke:none}
 .yu{position:relative;height:210px;margin:18px 0;border-radius:18px;background:#1b1420;overflow:hidden}
 .yu span{position:absolute;top:0;writing-mode:vertical-rl;color:#bfe6ff;font-size:17px;white-space:nowrap;animation:yu 5s linear infinite}.yu span:nth-child(3n){color:#ffd84a}.yu span:nth-child(4n){color:#ff9fd0}
