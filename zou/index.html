@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>天舟走一走 · 未来汉语＋</title>
+<meta name="author" content="陈文戈"><meta name="theme-color" content="#140e0c"><meta name="referrer" content="no-referrer">
+<meta name="description" content="《未来汉语＋》体验网站：在天舟里走一走，十六处景，推开门就到下一处。">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<script src="../tu/list.js"></script><script src="jing.js"></script>
+<style>
+@font-face{font-family:Song;src:url(../fonts/display.woff2) format('woff2');font-weight:900;font-display:swap}
+@font-face{font-family:Hei;src:url(../fonts/hei.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Heavy;src:url(../fonts/heavy.woff2) format('woff2');font-display:swap}
+:root{--ink:#140e0c;--paper:#fff6e8;--lamp:#ffc67a;--dim:rgba(255,246,232,.74);--edge:max(18px,env(safe-area-inset-left))}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--ink);color:var(--paper);overflow:hidden;font:500 16px/1.75 Hei,"Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+#tai{position:fixed;inset:0;touch-action:none;cursor:grab;overflow:hidden}
+#tai.zhua{cursor:grabbing}
+#tai canvas,#tai img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
+#tai img{opacity:0;transition:opacity .35s}#tai img.on{opacity:1}
+.ping #hua{display:none}body:not(.ping) #tai img{display:none}
+#men{position:fixed;inset:0;pointer-events:none}
+#men button{position:absolute;left:0;top:0;pointer-events:auto;min-height:44px;display:flex;align-items:center;gap:9px;padding:0 17px 0 13px;border-radius:22px;background:rgba(20,14,12,.72);white-space:nowrap;font-family:Heavy,Hei,sans-serif;transition:opacity .25s,background .2s}
+#men button i{width:11px;height:11px;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 5px rgba(255,198,122,.25)}
+#men button:hover{background:rgba(74,42,20,.92)}
+#men button.yin{opacity:0;pointer-events:none}
+.zou #men button{opacity:0;pointer-events:none}
+#shang{position:fixed;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) var(--edge) 46px;display:flex;align-items:flex-start;gap:16px;background:linear-gradient(rgba(20,14,12,.72),transparent);pointer-events:none}
+#shang>*{pointer-events:auto}
+h1{font:900 clamp(30px,5vw,54px)/1.15 Song,"Noto Serif SC","Source Han Serif SC","Songti SC",serif;letter-spacing:.03em;margin-right:auto}
+.kai{min-height:44px;padding:0 14px;border-radius:22px;background:rgba(20,14,12,.72);font-size:15px;white-space:nowrap}
+a.kai{display:flex;align-items:center;color:inherit;text-decoration:none}
+.kai[aria-pressed=true]{background:var(--lamp);color:#2b1606}
+#xia{position:fixed;left:0;right:0;bottom:0;padding:70px var(--edge) max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(20,14,12,.62) 28%,rgba(20,14,12,.9));pointer-events:none}
+#xia>*{pointer-events:auto}
+#hua1{max-width:46em;max-height:34vh;overflow:auto;transition:opacity .25s;text-wrap:pretty}
+.zou #hua1{opacity:0}
+#hua1 p{font-size:clamp(16px,1.5vw,19px)}#hua1 b{font-family:Heavy,Hei,sans-serif;color:var(--lamp);margin-right:.8em}
+#hua1 small{display:block;color:var(--dim);font-size:14px;margin-top:2px}
+#lu{display:flex;gap:2px;overflow-x:auto;margin-top:12px;scrollbar-width:none}#lu::-webkit-scrollbar{display:none}
+#lu button{flex:1 0 auto;min-width:58px;min-height:44px;padding:0 8px;font-size:15px;color:var(--dim);border-top:3px solid rgba(255,246,232,.3)}
+#lu button.qu{color:var(--paper);border-color:rgba(255,198,122,.6)}
+#lu button[aria-current=true]{color:var(--lamp);border-color:var(--lamp);font-family:Heavy,Hei,sans-serif}
+#lu button:hover{color:var(--paper)}
+#shou{position:fixed;left:50%;top:42%;transform:translateX(-50%);background:rgba(20,14,12,.8);padding:12px 20px;border-radius:14px;pointer-events:none;transition:opacity .5s;width:max-content;max-width:86vw;text-align:center}
+#shou.mei{opacity:0}
+@media(max-width:640px){#xia{padding-top:54px}.kai{padding:0 12px;font-size:14px}h1{padding-top:4px}#hua1{max-height:30vh}#hua1 p{line-height:1.62}}
+@media(max-height:480px){#hua1{max-height:26vh}#hua1 small{display:none}}
+</style></head><body>
+<main id="tai" aria-label="天舟里的景，可以拖动"><canvas id="hua" aria-hidden="true"></canvas><img id="tu1" alt=""></main>
+<nav id="men" aria-label="可以去的地方"></nav>
+<header id="shang"><h1 id="ming" aria-live="polite"></h1><a class="kai" id="hui" href="../#/cheng">回网站</a><button class="kai" id="qian" aria-pressed="true">深浅</button><button class="kai" id="shao" aria-pressed="false">减少动态</button></header>
+<footer id="xia"><div id="hua1"></div><nav id="lu" aria-label="从船头到船尾"></nav></footer>
+<div id="shou" role="status"></div>
+<script>
+const ZI=['B100','B114'],TU=Object.fromEntries(Object.entries(window.JING).map(([k,v])=>[k,[ZI.includes(k)?k+'.webp':'../tu/'+((window.TU||{})[k]||k+'.webp'),'shen/'+k+'.webp',...v]]));
+/* di：名，图；men：[去哪里, 牌子, 横, 竖]，横竖是门在图上的位置，从左上角算起 */
+const DI=[
+['duo','舵舱','B99',[['jin','走近看舵','0.33','0.5'],['an','出舱门','0.95','0.5']]],
+['jin','舵盘前','B46',[['duo','退回去','0.07','0.42']]],
+['an','安全门','B102',[['duo','去舵舱','0.1','0.36'],['jie','上街','0.52','0.3'],['ping','听天舟说话','0.88','0.42']]],
+['ping','天舟说话','B100',[['an','回安全门','0.5','0.68']]],
+['jie','街','B101',[['jia','进屋坐坐','0.09','0.36'],['wo','去看看窝','0.93','0.42'],['ting','往前走','0.71','0.3'],['an','去安全门','0.06','0.82']]],
+['jia','家','B111',[['jie','回街上','0.09','0.55'],['zhuo','入座圆桌','0.585','0.41']]],
+['wo','窝','B112',[['jie','回街上','0.5','0.9']]],
+['zhuo','圆桌','B114',[['jia','回屋里','0.96','0.18']]],
+['ting','大厅','B104',[['jie','回街上','0.88','0.32'],['chu','去厨室','0.2','0.5'],['deng','上楼梯','0.62','0.42']]],
+['chu','厨室','B103',[['wu','去戊舱','0.6','0.36'],['ting','回大厅','0.05','0.5']]],
+['wu','戊舱','B109',[['ding','往前走','0.52','0.42'],['jing','进净室','0.97','0.25'],['chu','回厨室','0.03','0.55']]],
+['jing','净室','B110',[['wu','回戊舱','0.07','0.7']]],
+['ding','丁舱','B108',[['deng','往前走','0.44','0.44'],['wu','回戊舱','0.02','0.35']]],
+['deng','丙舱','B107',[['geng','往船尾走','0.57','0.42'],['ding','回丁舱','0.02','0.2'],['ting','下楼梯','0.98','0.2']]],
+['geng','庚舱','B105',[['xin','往船尾走','0.5','0.42'],['deng','回丙舱','0.03','0.5']]],
+['xin','辛舱','B106',[['geng','回庚舱','0.42','0.4'],['duo','回船头舵舱','0.95','0.15']]]].map(d=>({id:d[0],n:d[1],t:d[2],m:d[3].map(m=>({to:m[0],n:m[1],x:+m[2],y:+m[3]}))}));
+const D=Object.fromEntries(DI.map(d=>[d.id,d])),$=i=>document.getElementById(i),tai=$('tai'),cv=$('hua');
+const Q0=.16,XIE=.12;                          /* 最远处的深浅；站定时往里走多少 */
+let shao=matchMedia('(prefers-reduced-motion: reduce)').matches,shen=true,gl,P,U,W=1,H=1,cur=null,zou=false,raf=0;
+const s={x:.5,y:.5,t:XIE,ox:0,oy:0},g={x:.5,y:.5,t:XIE,ox:0,oy:0},r={};
+const tex={},du={};
+const FS=`precision highp float;varying vec2 v;uniform sampler2D A,B;uniform vec2 vis,cam,off;uniform float t,mo;const float Q0=${Q0};
+float dd(vec2 p){return texture2D(B,p).r;}
+vec2 at(float d){float q=mix(Q0,1.,d);return cam+v*vis*(1.-t*q)+off*(q-.45);}
+void main(){vec2 p=at(.35);if(mo>.5){float a=1.,step=1./26.;vec2 b=at(1.);float hi=1.,lo=0.;
+ for(int i=0;i<26;i++){a-=step;b=at(a);if(dd(b)>=a){lo=a;hi=a+step;break;}}
+ for(int i=0;i<5;i++){float m=(lo+hi)*.5;if(dd(at(m))>=m)lo=m;else hi=m;}p=at(lo);}
+ gl_FragColor=vec4(texture2D(A,p).rgb,1.);}`;
+function qi(){try{gl=cv.getContext('webgl',{antialias:false,alpha:false,preserveDrawingBuffer:true})}catch(e){}
+ if(!gl)return false;const c=(k,x)=>{const o=gl.createShader(k);gl.shaderSource(o,x);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+ try{P=gl.createProgram();gl.attachShader(P,c(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x,-a.y)*.5;gl_Position=vec4(a,0.,1.);}'));gl.attachShader(P,c(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw 0}catch(e){console.warn(e);gl=null;return false}
+ gl.useProgram(P);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(P,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(P,'a'),2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(gl.getAttribLocation(P,'a'));
+ U=Object.fromEntries(['A','B','vis','cam','off','t','mo'].map(k=>[k,gl.getUniformLocation(P,k)]));gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;ping()});return true}
+const ping=()=>{document.body.classList.toggle('ping',!gl||shao);if(cur)$('tu1').src=TU[cur.t][0]};
+const jia=u=>new Promise((y,n)=>{const i=new Image;i.onload=()=>y(i);i.onerror=n;i.src=u});
+const zhuang={};
+function zb(k){return zhuang[k]=zhuang[k]||Promise.all(TU[k].slice(0,2).map(u=>jia(u))).then(l=>{const c=document.createElement('canvas');c.width=l[1].width;c.height=l[1].height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(l[1],0,0);let b;try{b=x.getImageData(0,0,c.width,c.height).data}catch(e){gl=null;b=new Uint8ClampedArray(c.width*c.height*4).fill(90)}du[k]={w:c.width,h:c.height,b,ar:l[0].width/l[0].height};
+ if(gl)tex[k]=l.map((im,j)=>{const o=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,o);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);for(const [a,b] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);return o})})}
+/* 屏上看得见图的多大一块；竖屏只看得见当中一截，左右可以转头 */
+function vis(k){const a=du[k].ar,b=W/H;return b>a?[1,a/b]:[b/a,1]}
+const shendu=(k,x,y)=>{const o=du[k],i=(Math.min(o.h-1,y*o.h|0)*o.w+Math.min(o.w-1,x*o.w|0))*4;return o.b[i]/255};
+const jie0=(v,a,b)=>a>b?(a+b)/2:Math.min(b,Math.max(a,v));
+function kan(o,k){const v=vis(k),e=(1-o.t*Q0)/2;o.x=jie0(o.x,v[0]*e,1-v[0]*e);o.y=jie0(o.y,v[1]*e,1-v[1]*e)}
+function hua(k,alpha){if(!gl||!tex[k])return;const v=vis(k);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex[k][0]);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex[k][1]);
+ gl.uniform2f(U.vis,v[0],v[1]);gl.uniform2f(U.cam,s.x,s.y);gl.uniform2f(U.off,s.ox,s.oy);gl.uniform1f(U.t,s.t);gl.uniform1f(U.mo,shen?1:0);gl.drawArrays(gl.TRIANGLES,0,3)}
+function pai(){if(!cur)return;const di=$('hua1').getBoundingClientRect().top-54;const v=du[cur.t]?vis(cur.t):[1,1];[...$('men').children].forEach((b,i)=>{const m=cur.m[i];let X,Y;if(document.body.classList.contains('ping')){X=(m.x-.5)/v[0]+.5;Y=(m.y-.5)/v[1]+.5}else{const q=shen?Q0+(1-Q0)*shendu(cur.t,m.x,m.y):Q0+(1-Q0)*.35,z=1-s.t*q;X=(m.x-s.x-s.ox*(q-.45))/(v[0]*z)+.5;Y=(m.y-s.y-s.oy*(q-.45))/(v[1]*z)+.5}
+ const bw=b.offsetWidth,x=Math.min(W-bw-10,Math.max(10,X*W-18)),y=Math.min(di,Math.max(84,Y*H-22));b._x=x;b._y=y;b._w=bw});
+ const l=[...$('men').children].sort((a,b)=>a._y-b._y);for(let i=1;i<l.length;i++)for(let j=0;j<i;j++){const a=l[i],b=l[j];if(a._x<b._x+b._w+8&&b._x<a._x+a._w+8&&a._y<b._y+50&&a._y>b._y-50)a._y=b._y+50}
+ for(let i=l.length-1;i>=0;i--){const a=l[i];if(a._y>di)a._y=di;for(let j=i+1;j<l.length;j++){const b=l[j];if(a._x<b._x+b._w+8&&b._x<a._x+a._w+8&&a._y>b._y-50)a._y=b._y-50}}
+ l.forEach(b=>b.style.transform=`translate(${b._x|0}px,${b._y|0}px)`)}
+let last=0;
+function zhen(T){raf=0;const dt=Math.min(50,T-last||16);last=T;if(zou)return;const f=1-Math.exp(-dt/130);let m=0;kan(g,cur.t);for(const k in g){const d=g[k]-s[k];s[k]+=d*f;m=Math.max(m,Math.abs(d))}hua(cur.t);pai();if(m>.0004)dong()}
+const dong=()=>{if(!raf&&!zou&&cur){raf=requestAnimationFrame(zhen)}};
+const xi=t=>t*t*(3-2*t);
+/* 从一处走到另一处：朝门走进去，近的东西从两边过去，再淡进下一处 */
+function yan(ms,f){return new Promise(y=>{const a=performance.now();const h=T=>{const p=Math.min(1,Math.max(0,(T-a)/ms));f(p);p<1?requestAnimationFrame(h):y()};requestAnimationFrame(h)})}
+async function qu(id,men,tui){if(zou||!D[id]||(cur&&cur.id===id))return;const from=cur,to=D[id];zou=true;document.body.classList.add('zou');cancelAnimationFrame(raf);raf=0;$('shou').classList.add('mei');
+ const deng=zb(to.t);
+ if(from&&gl&&!shao){const a={...s},e=tui?{x:.5,y:.5,t:-.02}:{x:men?men.x:.5,y:men?men.y:.5,t:men?.8:.45};
+  await yan(tui?420:820,p=>{const k=xi(p);s.t=a.t+(e.t-a.t)*k;s.x=a.x+(e.x-a.x)*Math.min(1,k*1.5);s.y=a.y+(e.y-a.y)*Math.min(1,k*1.5);s.ox=a.ox*(1-k);s.oy=a.oy*(1-k);kan(s,from.t);hua(from.t);cv.style.opacity=p>.55?1-(p-.55)/.45:1})}
+ await deng;cur=to;xie();
+ if(shao||!gl){const i=$('tu1');i.classList.remove('on');ping();await i.decode().catch(()=>0);i.classList.add('on')}
+ Object.assign(s,{x:.5,y:.5,t:tui?.45:-.02,ox:0,oy:0});Object.assign(g,{x:.5,y:.5,t:XIE,ox:0,oy:0});
+ if(gl&&!shao){const b=s.t;await yan(620,p=>{const k=1-Math.pow(1-p,3);s.t=b+(XIE-b)*k;kan(s,to.t);hua(to.t);cv.style.opacity=Math.min(1,p*2.2)})}cv.style.opacity=1;
+ zou=false;document.body.classList.remove('zou');kan(s,to.t);kan(g,to.t);if(gl)hua(to.t);pai();to.m.forEach(m=>zb(D[m.to].t))}
+const lai=[];
+function xie(){$('ming').textContent=cur.n;$('tu1').alt=TU[cur.t][2];tai.setAttribute('aria-label',TU[cur.t][2]);
+ $('men').replaceChildren(...cur.m.map(m=>{const b=document.createElement('button');b.append(document.createElement('i'),m.n);b.onclick=()=>qu(m.to,m,/^(回|退|下)/.test(m.n));return b}));
+ $('hua1').replaceChildren(...TU[cur.t][3].map(l=>{const p=document.createElement('p');if(l[0]){const b=document.createElement('b');b.textContent=l[0];p.append(b)}p.append(l[1]);return p}));
+ const y=document.createElement('small');y.textContent=TU[cur.t][4];$('hua1').append(y);$('hua1').scrollTop=0;lai[DI.indexOf(cur)]=1;
+ [...$('lu').children].forEach((b,i)=>{b.setAttribute('aria-current',DI[i]===cur);b.classList.toggle('qu',!!lai[i]);if(DI[i]===cur)$('lu').scrollTo({left:b.offsetLeft-W/2+40,behavior:shao?'auto':'smooth'})})}
+DI.forEach(d=>{const b=document.createElement('button');b.textContent=d.n;b.onclick=()=>{const m=cur.m.find(m=>m.to===d.id);qu(d.id,m,DI.indexOf(d)<DI.indexOf(cur))};$('lu').append(b)});
+/* 鼠标、手指、倾斜 */
+let zhua=null;
+tai.addEventListener('pointerdown',e=>{zhua={x:e.clientX,y:e.clientY,gx:g.x,gy:g.y};tai.classList.add('zhua');tai.setPointerCapture(e.pointerId);$('shou').classList.add('mei');qing()});
+tai.addEventListener('pointermove',e=>{if(!cur||zou||shao)return;const v=vis(cur.t);if(zhua){const dx=(e.clientX-zhua.x)/W,dy=(e.clientY-zhua.y)/H;g.x=zhua.gx-dx*v[0]*.9;g.y=zhua.gy-dy*v[1]*.9;g.ox=-dx*.11;g.oy=-dy*.07}else if(e.pointerType==='mouse'){const a=e.clientX/W-.5,b=e.clientY/H-.5;g.ox=a*.085;g.oy=b*.055;g.x=.5+a*.1;g.y=.5+b*.08}dong()});
+for(const k of['pointerup','pointercancel'])tai.addEventListener(k,()=>{zhua=null;tai.classList.remove('zhua');g.ox=g.oy=0;dong()});
+tai.addEventListener('wheel',e=>{if(shao)return;g.t=Math.min(.36,Math.max(XIE,g.t-e.deltaY*.0006));dong()},{passive:true});
+let q0=null,qg=false;
+function xiang(e){if(e.gamma==null||shao||zou||!cur||zhua)return;const sh=innerWidth>innerHeight,a=sh?e.beta:e.gamma,b=sh?-e.gamma:e.beta;if(!q0)q0=[a,b];q0[0]+=(a-q0[0])*.01;q0[1]+=(b-q0[1])*.01;const x=Math.max(-1,Math.min(1,(a-q0[0])/22)),y=Math.max(-1,Math.min(1,(b-q0[1])/22)),v=vis(cur.t);g.ox=x*.055;g.oy=y*.045;g.x=.5+x*Math.max(.05,(1-v[0])/2);g.y=.5+y*.04;dong()}
+function qing(){if(qg||!window.DeviceOrientationEvent)return;qg=true;const D0=DeviceOrientationEvent;if(D0.requestPermission)D0.requestPermission().then(r=>r==='granted'&&addEventListener('deviceorientation',xiang)).catch(()=>0);else addEventListener('deviceorientation',xiang)}
+if(window.DeviceOrientationEvent&&!DeviceOrientationEvent.requestPermission)qing();
+addEventListener('keydown',e=>{if(!cur||e.altKey||e.ctrlKey||e.metaKey)return;const i=DI.indexOf(cur);if(e.key==='ArrowRight'&&DI[i+1])$('lu').children[i+1].click();else if(e.key==='ArrowLeft'&&i)$('lu').children[i-1].click()});
+$('qian').onclick=()=>{shen=!shen;$('qian').setAttribute('aria-pressed',shen);dong();if(gl)hua(cur.t);pai()};
+$('shao').onclick=()=>{shao=!shao;kai();};
+function kai(){$('shao').setAttribute('aria-pressed',shao);$('qian').hidden=shao||!gl;ping();$('tu1').classList.toggle('on',true);liang();if(cur){Object.assign(g,{x:.5,y:.5,t:XIE,ox:0,oy:0});pai();dong()}}
+function liang(){W=innerWidth;H=innerHeight;const r=Math.min(devicePixelRatio||1,W<800?1.5:1.25);cv.width=W*r|0;cv.height=H*r|0;if(gl)gl.viewport(0,0,cv.width,cv.height);if(cur&&du[cur.t]){kan(s,cur.t);if(gl)hua(cur.t);pai()}}
+addEventListener('resize',liang);
+(async()=>{qi();liang();const h=location.hash.slice(1);await qu(D[h]?h:'duo');kai();document.fonts&&document.fonts.ready.then(pai);
+ const mo=matchMedia('(pointer:coarse)').matches;$('shou').textContent=shao?'点一扇门，走过去。':mo?'左右拖动，可以转头看。点一扇门，走过去。':'移动鼠标，可以左右看。点一扇门，走过去。';setTimeout(()=>$('shou').classList.add('mei'),4200)})();
+</script></body></html>

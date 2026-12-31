@@ -334,3 +334,27 @@ details{margin-top:18px;max-width:640px}summary{cursor:pointer;color:var(--sub)}
 @media(max-width:820px){.mu,.mu.shu,.huan,.wang,.zhan2{grid-template-columns:minmax(0,1fr)}.mu .pic{height:auto;min-height:0}.mu.shu .pic{--ar:1!important}.muhua{min-height:0}.quns{grid-template-columns:repeat(3,1fr)}.lan{grid-template-columns:1fr 1fr;gap:12px}.lan b{margin:9px 13px 0}.lan small{margin:0 13px}
  .muci{grid-template-columns:repeat(3,1fr)}.liu .tile .pic,.ceng .liu .tile .pic{height:180px}.liu .tile,.ceng .liu .tile{width:135px}.liu .tile.w,.ceng .liu .tile.w{width:277px}.men{grid-template-columns:1fr 1fr}.men a{min-height:118px;padding:14px}.men b{font-size:19px}.zhoutou{grid-template-columns:1fr;gap:10px}.ke{grid-template-columns:repeat(5,1fr);margin:0}.wangbs{padding:18px 20px;gap:0 15px}.huan .tile{max-width:200px}.wang{gap:18px}}
 .wangka .mats .pill,main>.wrap>.mats .pill{background:#f2ecef}
+
+/* 落地以后 */
+.lubox{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:clamp(20px,3vw,44px);align-items:start;margin-top:20px;grid-template-areas:'m y' 'm p';grid-template-rows:auto 1fr}.luzuo{grid-area:m}.luyou{grid-area:y}.lupan{grid-area:p}
+.luzuo{background:#fbf6ea;border-radius:24px;padding:10px}.luxian{display:block;width:100%;height:auto;font:700 15px var(--hei);-webkit-user-select:none;user-select:none}
+.luxian .hai{fill:#cfe6f5}.haizi{fill:#4f87ab;font:900 26px var(--dis)}.shan{fill:none;stroke:#cdbf9f;stroke-width:2;stroke-linejoin:round}
+.lu{fill:none;stroke-width:8;stroke-linejoin:round;stroke-linecap:round;transition:opacity .3s}.lu.xu{stroke-width:2;stroke-dasharray:2 7}.tie{fill:none;stroke:#fbf6ea;stroke-width:2;stroke-dasharray:9 6}
+.huo{fill:none;stroke-width:4;stroke-dasharray:10 7}.liang{fill:none;stroke-width:13;stroke-linejoin:round;stroke-linecap:round}.zoulu .lu,.zoulu .tie{opacity:.2}
+.lz{cursor:pointer}.lz:focus{outline:0}.lz .an{fill:transparent}.lz .d{fill:#fff;stroke:var(--ink);stroke-width:2.6}.lz text{fill:var(--ink);paint-order:stroke;stroke:#fbf6ea;stroke-width:4px;stroke-linejoin:round}
+.lz.lzH text{font:900 21px var(--dis)}.lz.lzH .d{fill:var(--y);stroke-width:3.4}.lz.lzx text{font-weight:700}.youdian .lz:not(.lzH):not(.mei) .d,.lz.dl .d{fill:#ffd84a}
+.lz.dan .d{stroke:#b8adb2;stroke-width:1.8}.lz.dan text{fill:#8b7f85;font-weight:500}.mei0{fill:none;stroke:#b8adb2;stroke-width:2;stroke-dasharray:2 6}
+.lz:hover .d,.lz:focus-visible .d,.lz.xuan .d{fill:var(--ink)}.lz:focus-visible .an{stroke:#3d7be0;stroke-width:3}.dengche .lz:not(.mei) .an{fill:#ffd84a55}.chuan{fill:#4b3a2c}
+.luyou .nianshu{display:block;font-size:clamp(56px,7vw,96px)}.luyou>.shui{margin:0}.luhua{margin-top:14px;min-height:8.6em}.luhua p{font-size:18px}.xinci b{display:inline-block;font:900 20px/1.5 var(--dis);margin:0 0 0 14px}
+.lupan{padding:20px 22px;border-radius:20px;background:#f5eff2}.lupan h3{font-size:26px}.luhao{display:inline-block;color:#fff;border-radius:99px;padding:1px 12px;margin-right:9px;font-weight:700}.luhaos{display:flex;flex-wrap:wrap;gap:6px 18px}
+.lubu{list-style:none;padding:0;margin:12px 0}.lubu li{margin:8px 0}.lutu1{margin-top:14px;max-width:300px}
+@media(max-width:820px){.lubox{grid-template:'y' 'm' 'p'/minmax(0,1fr)}.luzuo{margin-inline:-9px;padding:2px}.luxian{font-size:19px}.lz.lzH text{font-size:25px}.luhua{min-height:0}}
+.zoumen{display:block;position:relative;text-decoration:none;color:#fff6e8;border-radius:24px;overflow:hidden;margin-top:20px}.zoumen .pic{--ar:2.35;border-radius:0}.zoumen .pic img{transition:transform 1.6s cubic-bezier(.2,.6,.2,1)}.zoumen:hover .pic img{transform:scale(1.09)}
+.zoumen>span{position:absolute;inset:auto 0 0;padding:90px clamp(18px,3vw,38px) clamp(16px,2.4vw,30px);background:linear-gradient(transparent,#140e0ccc)}.zoumen b{display:block;font:900 clamp(30px,5vw,60px)/1.2 var(--dis)}.zoumen small{font-size:17px}
+@media(max-width:640px){.zoumen .pic{--ar:1.4}}
+@media(prefers-reduced-motion:reduce){.zoumen:hover .pic img{transform:none}}
+@media(max-width:820px){.top nav{grid-template-columns:repeat(5,1fr)!important}.top nav a,.top nav a:nth-child(n){font-size:14px!important;padding:5px 0!important}}
+@media(min-width:821px){.lan{grid-template-columns:repeat(3,1fr)}.lan .pic{--ar:1.7!important}}
+.pic>.qian{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .25s}
+.luxian .dibiao{font-size:12.5px;fill:#3d6f94;font-weight:500;pointer-events:none}
+.yan .deng{fill:#4a2405;stroke:none;font-family:var(--dis);font-size:40px}.yan .dengq{fill:#fff3c4;filter:drop-shadow(0 0 9px #ffc65a)}

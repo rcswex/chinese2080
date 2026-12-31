@@ -27,11 +27,41 @@ function find(no){
   const list=TU[no]?['tu/'+TU[no]]:LOCAL?[6,5,4,3,2].filter(n=>!SKIP.has(no+'_'+n)).map(n=>`../图/${no}_${n}.png`).concat(REDO[no]?[]:['png','jpg','jpeg','webp'].map(x=>'../图/'+no+'.'+x),no==='街口'?['../图/试画/甲.png']:[]):[];
   const go=()=>{const u=list.shift();if(!u)return ok(null);const i=new Image;i.onload=()=>ok(u);i.onerror=go;i.src=u};go()}))}
 const clean=s=>s.replace(/[：，。]$/,'');
+/* 单张图也有深浅：鼠标移到哪边，或者手指划过，近处远处错开一点点。没有深浅图、系统关了动态、机器画不了，都是原来那张平的 */
+const QIAN=new Set(D.shen||[]);let qianku=null;
+function qianjing(box,img,no){
+ if(!QIAN.has(no)||LOCAL||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const d=new Image;d.onload=()=>img.decode().catch(()=>0).then(()=>{if(!box.isConnected)return;
+  try{if(!qianku){const cv=h('canvas.qian',{'aria-hidden':'true'}),gl=cv.getContext('webgl',{antialias:false,alpha:false});if(!gl)return;
+   const P=gl.createProgram(),c=(k,x)=>{const o=gl.createShader(k);gl.shaderSource(o,x);gl.compileShader(o);gl.attachShader(P,o)};
+   c(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x,-a.y)*.5;gl_Position=vec4(a,0.,1.);}');
+   c(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 v;uniform sampler2D A,B;uniform vec2 vis,off;uniform float z;
+vec2 at(float d){return .5+v*vis*(1.-z)+off*(d-.45);}
+void main(){float a=1.,lo=0.,hi=1.;for(int i=0;i<20;i++){a-=.05;if(texture2D(B,at(a)).r>=a){lo=a;hi=a+.05;break;}}
+for(int i=0;i<4;i++){float m=(lo+hi)*.5;if(texture2D(B,at(m)).r>=m)lo=m;else hi=m;}gl_FragColor=vec4(texture2D(A,at(lo)).rgb,1.);}`);
+   gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))return;gl.useProgram(P);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+   const l=gl.getAttribLocation(P,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+   const U=Object.fromEntries(['A','B','vis','off','z'].map(k=>[k,gl.getUniformLocation(P,k)]));gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);
+   const T=[0,1].map(i=>{const o=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,o);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);return i});
+   cv.addEventListener('webglcontextlost',()=>{cv.remove();qianku=null});qianku={cv,gl,U,T}}
+  const {cv,gl,U}=qianku;[img,d].forEach((im,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)});
+  const now=[0,0,0],to=[0,0,0];let raf=0;
+  const hua=()=>{raf=0;if(!cv.isConnected||cv.parentNode!==box)return;const w=box.clientWidth,g=box.clientHeight,r=Math.min(devicePixelRatio||1,1.5),W=w*r|0,H=g*r|0;if(!W||!H)return;
+   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;gl.viewport(0,0,W,H)}
+   const ia=img.naturalWidth/img.naturalHeight,b=W/H;now.forEach((x,i)=>now[i]+=(to[i]-x)*.09);
+   gl.uniform2f(U.vis,b>ia?1:b/ia,b>ia?ia/b:1);gl.uniform2f(U.off,now[0]*.032,now[1]*.024);gl.uniform1f(U.z,now[2]*.034);gl.drawArrays(gl.TRIANGLES,0,3);
+   if(now.some((x,i)=>Math.abs(x-to[i])>.002))raf=requestAnimationFrame(hua);else if(!to[2])cv.style.opacity=0};
+  const dong=e=>{const q=box.getBoundingClientRect();to[0]=Math.max(-1,Math.min(1,(e.clientX-q.left)/q.width*2-1));to[1]=Math.max(-1,Math.min(1,(e.clientY-q.top)/q.height*2-1));to[2]=1;cv.style.opacity=1;raf||(raf=requestAnimationFrame(hua))},
+   ping=()=>{to.fill(0);raf||(raf=requestAnimationFrame(hua))};
+  cv.style.opacity=0;img.after(cv);box.addEventListener('pointermove',dong);for(const k of ['pointerleave','pointercancel','pointerup'])box.addEventListener(k,e=>(k!=='pointerup'||e.pointerType!=='mouse')&&ping())
+  }catch(e){}});
+ d.src='shen/'+no+'.webp'}
 function pic(c,ar,eager){
  const q=c.big||c.n,n=[...q].length,box=h('div.pic.c-'+c.c,{style:ar?`--ar:${ar}`:''},
   h('div.slot',{},h('i',{'aria-hidden':'true'},'＊'),h('q',{class:n>16?'s':n>8?'m':''},segs(q))),h('div.slot',{style:'display:block;padding:0'},h('small',{},'图还在画')));
  if(HJ[c.no]){box.classList.add('hua');box.replaceChildren(WO.draw(HJ[c.no].length>2?(c.no==='B38'?['狗','马','牛']:['鸡','熊']):HJ[c.no],c.alt))} /* 图没到，先用自己画的 */
  find(c.no).then(u=>{if(u)box.replaceChildren(h('img',{src:u,alt:c.alt,loading:eager?null:'lazy',decoding:'async'}));
+  if(u&&eager)qianjing(box,box.firstChild,c.no);
   if(u&&eager&&c.no==='B16'){const l=floor();box.append(l);l.go(7)}
   if(u&&eager&&c.no==='B43')box.append(mkYan().el);if(u&&eager&&c.no==='B46')box.append(PING());if(u&&XIE[c.no])box.append(XIE[c.no]())}); /* 新图里那片光是空的，数字投进去 */
  return box}
@@ -239,7 +269,7 @@ function yan(){
 const PING=()=>{const s=sv('svg',{viewBox:'0 0 1672 941','aria-hidden':'true'}),T=(x,y,t)=>{const e=sv('text',{x,y,'text-anchor':'middle',class:'b'});e.textContent=t;return e};s.append(T(140,424,'调度'),T(411,424,'消息'));return h('div.yan',{},s)};
 /* 空着的屏和纸，字由网页写上。位置照 B100.png、B114_2.png 量 */
 const ZI=(c,...k)=>{const s=sv('svg',{viewBox:'0 0 1672 941','aria-hidden':'true'});s.append(...k.map(([x,y,t])=>{const e=sv('text',{x,y,'text-anchor':'middle',class:c});e.textContent=t;return e}));return h('div.yan',{},s)};
-const XIE={B100:()=>ZI('ping',[832,392,'𪚥仌齉爩']),B114:()=>ZI('mo',...[...'高毋近旱'].map((t,i)=>[738,218+i*32,t]),...[...'下毋近水'].map((t,i)=>[676,218+i*32,t]))};
+const XIE={B173:()=>{const v=ZI('deng',[330,455,'早'],[560,463,'点'],[785,458,'回'],[1008,464,'家']),s=v.firstChild;[[330,441],[560,449],[785,444],[1008,450]].forEach(([x,y])=>s.prepend(sv('circle',{cx:x,cy:y,r:30,class:'dengq'})));return v},B100:()=>ZI('ping',[832,392,'𪚥仌齉爩']),B114:()=>ZI('mo',...[...'高毋近旱'].map((t,i)=>[738,218+i*32,t]),...[...'下毋近水'].map((t,i)=>[676,218+i*32,t]))};
 function duo(){
  const R=[['林晓','中国','钥匙在哪儿？','急'],['苏轼','中国','吃了吗？','不急'],['爱因斯坦','德国','Ist dir kalt?','不急'],['居里夫人','波兰','Jest ci zimno?','不急']];
  const o=h('div',{'aria-live':'polite'}),W=['吃了吗？','钥匙在哪儿？','Ist dir kalt?','到了没有？','Jest ci zimno?','吃了吗？'];
@@ -326,8 +356,8 @@ function wenyan(){
  return h('div.wen',{},h('div',{},cone,note),h('div',{},K.map(([n,l])=>h('div.kou',{},h('small',{},n),h('div.chips',{},l.map(([t,f,free])=>h('button.pill',{type:'button',onclick(){if(busy)return;qin.hidden=true;yan||free?f():out(cry[t])}},t))))),o,qin))}
 /* 栏目的头：两个安装按钮，通到两个仓库的发布页 */
 const jineng=()=>h('section.jineng',{id:'jineng'},h('div',{},h('h1',{},'协作文言'),h('p',{},'共同办事时用的短话。书里的人用它跟AI赶稿子，今天也能用：做成了技能，中文版和英文版各一份。装到您自己的AI上，说一声“入言”，就能这样共事。')),
- h('div.an',{},h('a.go',{href:'https://github.com/rcswex/ai-wenyan/releases/tag/v1.1.2',target:'_blank',rel:'noopener'},h('b',{},'安装中文版'),h('small',{},'协作文言 v1.1.2')),
-  h('a.go.en',{href:'https://github.com/rcswex/en-aiwl/releases/tag/v1.1.2',target:'_blank',rel:'noopener',lang:'en'},h('b',{},'Install in English'),h('small',{},'AIWL v1.1.2')),
+ h('div.an',{},h('a.go',{href:'https://github.com/rcswex/ai-wenyan/releases/tag/v1.1.3',target:'_blank',rel:'noopener'},h('b',{},'安装中文版'),h('small',{},'协作文言 v1.1.3')),
+  h('a.go.en',{href:'https://github.com/rcswex/en-aiwl/releases/tag/v1.1.3',target:'_blank',rel:'noopener',lang:'en'},h('b',{},'Install in English'),h('small',{},'AIWL v1.1.3')),
   h('p',{},'通到 GitHub 的发布页，在那里下载。书里有几样今天还做不到，技能里换成了今天的做法。')));
 /* 口令册：附录里的表，点一个词，听一听 */
 function ce(){
@@ -459,8 +489,8 @@ function street(op){
 const tome=()=>h('section.part.tome',{id:'shu'},
  h('a.cov',{href:'book/chinese2080.pdf',download:'《未来汉语＋》第二版 陈文戈.pdf',tabindex:-1,'aria-hidden':'true'},h('img',{src:'assets/cover.webp',alt:'',width:640,height:900})),
  h('div',{},h('h2',{},'他们的话，书里还有很多'),h('p',{},'《未来汉语＋》，第二版。带你去看2080年。'),
-  h('p.get',{},h('a.go',{href:'book/chinese2080.pdf',download:'《未来汉语＋》第二版 陈文戈.pdf'},'下载 PDF'),h('small',{},'22 MB')),
-  h('p.alt',{},'在手机或阅读器上看，可以用 ',h('a',{href:'book/chinese2080.epub',download:'《未来汉语＋》第二版 陈文戈.epub'},'epub'),'，12 MB')));
+  h('p.get',{},h('a.go',{href:'book/chinese2080.pdf',download:'《未来汉语＋》第二版 陈文戈.pdf'},'下载 PDF'),h('small',{},'21 MB')),
+  h('p.alt',{},'在手机或阅读器上看，可以用 ',h('a',{href:'book/chinese2080.epub',download:'《未来汉语＋》第二版 陈文戈.epub'},'epub'),'，13 MB')));
 
 const P={
 hua(t){title(t);const f=D.read[t];return [h('div.wrap',{},h('article.read',{},h('p',{},h('button.pill',{type:'button',onclick(){route.n>1?history.back():location.hash='#/'}},'回到图上')),h('h1',{},segs(t)),f.map(b=>b.k==='t'?table(b.r):b.k==='cap'?h('p.tcap',{},b.t):one(b,b.w))))]},
@@ -500,28 +530,30 @@ card(no){
  const turn=h('nav.turn',{'aria-label':'前后'},h('a',{href:'#/'+a.no},h('small',{},'前一张'),a.n),h('a',{href:'#/'+b.no},h('small',{},'后一张'),b.n));
  if(x&&x.t==='hall')return [h('div.wrap',{},hall(x),h('div.intro',{},h('h1',{},'体验馆'),h('p',{},'步定景移。每处投影一刻钟，结束以后，原地更换一处。这里无须等那么久。'),h('p',{style:'color:var(--sub);font-size:16px'},'见附赠小说')),turn)];
  return [h('div.wrap',{},h('article.card'+(c.r==='3:4'?'.tall':''),{},h('div.c-'+c.c,{},pic(c,ratio(c),1),c.pl?h('p.where',{},c.pl):null,cap(D.caps[no])),h('div',{},h('h1',{style:'font-size:clamp(30px,3.6vw,46px)'},c.n),
-   c.q&&h('blockquote.said',{},c.q),h('dl',{},row('本体',c.b),row('写作',c.p),row('会多少字',c.z),row('见',c.s&&(c.s==='附赠小说'?c.s:`《${c.s}》`))))),
+   c.q&&c.q.replace(/[。？！]+$/,'')!==c.n.replace(/[。？！]+$/,'')?h('blockquote.said',{},c.q):null,h('dl',{},row('本体',c.b),row('写作',c.p),row('会多少字',c.z),row('见',c.s&&(c.s==='附赠小说'?c.s:`《${c.s}》`))))),
   x?h('section.do.c-'+c.c,{},h('h2',{},c.do),halves(X[x.t](x,no),x.t)):null,turn)]}
 };
 /* 新结构：八个栏目，栏目底下放模块。旧网址都还在 */
-const YEAR={A1:2057,A2:2057,A3:2070,A4:2067,A7:2065,A14:2057,A22:2072,B1:2060,B11:2075,B12:2040,B13:2055,B14:2047,B50:2063,B54:2075,B55:2065,B56:2080,B57:2080,B58:2080,B59:2080,B60:2080,B61:2080,B62:2080,B63:2075,B64:2075,B65:2065,B66:2075,B67:2075,B68:2075,B69:2075,B70:2075,B71:2040,B72:2057,B73:2052,B74:2062,B75:2076,B76:2078,B77:2078,B78:2050,B79:2076,B80:2055,B81:2070,B82:2069,B83:2070,B84:2061,B85:2066,B86:2074,B87:2070,B88:2080,B89:2066,B90:2075,B91:2075,B92:2075,B93:2080,B94:2071,B95:2077,B96:2060,B97:2060,B98:2040,B99:2075,B100:2075,B101:2075,B102:2075,B103:2075,B104:2075,B105:2075,B106:2075,B107:2075,B108:2075,B109:2075,B110:2075,B111:2075,B112:2075,B114:2075};
+const YEAR={A1:2057,A2:2057,A3:2070,A4:2067,A7:2065,A14:2057,A22:2072,B1:2060,B11:2075,B12:2040,B13:2055,B14:2047,B50:2063,B54:2075,B55:2065,B56:2080,B57:2080,B58:2080,B59:2080,B60:2080,B61:2080,B62:2080,B63:2075,B64:2075,B65:2065,B66:2075,B67:2075,B68:2075,B69:2075,B70:2075,B71:2040,B72:2057,B73:2052,B74:2062,B75:2076,B76:2078,B77:2078,B78:2050,B79:2076,B80:2055,B81:2070,B82:2069,B83:2070,B84:2061,B85:2066,B86:2074,B87:2070,B88:2080,B89:2066,B90:2075,B91:2075,B92:2075,B93:2080,B94:2071,B95:2074,B96:2060,B97:2060,B98:2040,B99:2075,B100:2075,B101:2075,B102:2075,B103:2075,B104:2075,B105:2075,B106:2075,B107:2075,B108:2075,B109:2075,B110:2075,B111:2075,B112:2075,B114:2075};
+D.cards.forEach(c=>{if(c.y)YEAR[c.no]=c.y});
 const has=n=>C[n]&&!/^B[6789]$/.test(n);
+const xian=l=>l.map((n,i)=>[n,i]).sort((a,b)=>!!TU[b[0]]-!!TU[a[0]]||a[1]-b[1]).map(q=>q[0]);   // 图到了的排在前头
 const QUN=[
- ['人','真人和AI人','有的生来是人，有的由人做成，在同一条街上过日子。','A1',['A2','A3','A4','B72','B57','B63','B88','B89','B94','B96','A21','B79']],
- ['兽人','兽人','先是人，后来有了兽的那一半。','A7',['A5','A6','A8','A9','A22','B45','B66','B84']],
- ['接字','接了字的','猫、狗、鹦鹉、鲤鱼，接了字便会说话。','A17',['A18','A19','A20','B44','B95','A23']],
- ['古人','古人','字库只收古书里有的字。今天的东西，他们另有叫法。','A10',['B92','B65','B61','B70']],
+ ['人','真人和AI人','有的生来是人，有的由人做成，在同一条街上过日子。','A1',['A2','A3','A4','B115','B118','B128','B72','B117','B150','B57','B129','B63','B134','B88','B130','B89','B137','B94','B96','A21','B79']],
+ ['兽人','兽人','先是人，后来有了兽的那一半。','A7',['A5','A6','B120','A8','B156','A9','B157','A22','B121','B45','B139','B66','B151','B84','B152','B148','B122','B138']],
+ ['接字','接了字的','猫、狗、鹦鹉、鲤鱼，接了字便会说话。','A17',['A18','B119','A19','B123','A20','B147','B44','B149','B95','B143','A23']],
+ ['古人','古人','字库只收古书里有的字。今天的东西，他们另有叫法。','A10',['B145','B92','B65','B61','B70']],
  ['虚人','虚人和神人','一种伸手会穿过去，一种手能变成别的。','A15',['A14','B20','B24','B25']],
- ['工人','工人和小库','整天在帮忙，话不多。','A11',['B52','A16']]];
+ ['工人','工人和小库','整天在帮忙，话不多。','A11',['B140','B52','B131','A16','B141','B155']]];
 const GAO=[
- ['天舟','一座会飞的城','#1b1430','#ffe9c9',['B99','B100','B102','B101','B104','B114','B103','B111','B112','B110','B109','B108','B107','B105','B106','B113']],
- ['火星','走二十分钟的信','#3b1713','#ffd9c9',['B29','B55']],
- ['月球','抬头看得见地球','#15151f','#e9e6ff',['B30','B54','B83','B31']],
+ ['天舟','一座会飞的城','#1b1430','#ffe9c9',['B165','B99','B100','B102','B101','B104','B114','B103','B111','B112','B110','B109','B108','B107','B105','B106','B113']],
+ ['火星','走二十分钟的信','#3b1713','#ffd9c9',['B126','B29','B162','B55']],
+ ['月球','抬头看得见地球','#15151f','#e9e6ff',['B125','B30','B153','B54','B161','B83','B124','B31']],
  ['天上','先报批，后起飞','#2f6fb5','#eaf5ff',['B42','B32','B64','B35']],
- ['屋顶和梁上','有的人家没有屋顶','#a9d6f5','#17324a',['B33','B34','B36']],
- ['街上','什么人都有','#ffe59a','#3c2c00',['B27','B26','B28','B50','B51','B71','B74','B67','B77','B78','B82','B87']],
- ['家里','门关上以后','#ffc9a3','#42200a',['B38','B40','B39','B37','B75','B76','B73','B81','B80','B86','B97','B98']],
- ['水底','沉到底','#0f4a55','#d5fbff',['B41']]];
+ ['屋顶和梁上','有的人家没有屋顶','#a9d6f5','#17324a',['B33','B158','B34','B36']],
+ ['街上','什么人都有','#ffe59a','#3c2c00',['B27','B163','B116','B26','B154','B28','B160','B50','B51','B71','B74','B67','B77','B78','B82','B87']],
+ ['家里','门关上以后','#ffc9a3','#42200a',['B38','B133','B40','B142','B39','B115','B37','B132','B75','B143','B144','B164','B135','B136','B76','B73','B81','B80','B86','B97','B98']],
+ ['水底','沉到底','#0f4a55','#d5fbff',['B41','B159']]];
 const JI=[
  ['投屏','投到眼前','字、人、景物，都从一只圆座里出来。','B2',['B1','B3','B4','B5','B10','B11','B21','B22','B23']],
  ['灯','无影灯','一整面屋顶都能投。','B17',['B18','B19']],
@@ -530,9 +562,9 @@ const JI=[
  ['仿生','仿生学','做出来的，会动，会躲。','B69',['B68','B66','B67','B70']],
  ['日常','每天都用','几十年里，用的人变了，东西还在原处。老式的电梯，有的小县城还在用。','B14',['B15','B16']]];
 const MU=['B56','B58','B59','B62','B61','B60'];
-const TAI=[['台上和台下','A12',['A13','A15','B85','B20']],['走失和招领','B91',['B90','B92','B93']],['散场以后','B47',['B48','B53','B19']]];
+const TAI=[['台上和台下','A12',['A13','B146','A15','B85','B20']],['走失和招领','B91',['B90','B92','B93']],['散场以后','B47',['B48','B53','B19']]];
 const TAISET=new Set([...MU,...TAI.flatMap(t=>[t[1],...t[2]])]);
-const LAN=[['zhong','众生','他是谁','A5','o'],['cheng','城和家','住在哪里','B38','y'],['keji','科技','用什么','B2','p'],['nian','年代','哪一年','B71','g'],['shuo','说话','怎么说','A1','b'],['tai','台上','演给谁看','B58','k'],['ti','体验','动手试试','B1','r'],['wen','协作文言','一起办事','B56','b']];
+const LAN=[['zhong','众生','他是谁','A5','o'],['cheng','城和家','住在哪里','B38','y'],['keji','科技','用什么','B2','p'],['nian','年代','哪一年','B71','g'],['shuo','说话','怎么说','A1','b'],['tai','台上','演给谁看','B58','k'],['xin','落地以后','到了那边','B113','o'],['ti','体验','动手试试','B1','r'],['wen','协作文言','一起办事','B56','b']];
 const CI=['投屏','终投','接字','绕说','兽语','扑','啄','信','虚人','舞人','猫女','近代人','改造人','仿生蝶','无影灯','电梯','点名','入言','凌霄','广寒'];
 const txt=bs=>bs.map(b=>b.k==='t'?b.r.flat().join('　'):b.t||'').join('\n');
 let RT=null;const reads=()=>RT||(RT=Object.fromEntries(Object.entries(D.read).map(([t,b])=>[t,txt(b)])));
@@ -546,7 +578,7 @@ function ci(w){CC=CC||{};if(CC[w])return CC[w];const R=reads();
 const words=no=>{const c=C[no],p=D.caps[no],s=c.n+(p?p.d.map(d=>d.w+d.t).join('')+p.m.join(''):'');return CI.filter(w=>s.includes(w)||ci(w).cs.slice(0,4).includes(no)).slice(0,5)};
 const ciLink=w=>h('a.pill',{href:'#/ci/'+encodeURIComponent(w)},w);
 
-const strip=l=>{const s=h('div.liu',{tabindex:'0',role:'region','aria-label':'可以左右滑'},l.filter(has).map(n=>tile(C[n])));return s};
+const strip=l=>{const s=h('div.liu',{tabindex:'0',role:'region','aria-label':'可以左右滑'},(LOCAL?l:xian(l)).filter(has).map(n=>tile(C[n])));return s};
 /* 一幕：图在一边，话在另一边，一句一句听 */
 function mu(no){const c=C[no],p=D.caps[no],d=p&&p.d.length?p.d:null;
  return h('div.mu.c-'+c.c+(c.r==='3:4'?'.shu':''),{},h('a.mupic',{href:'#/'+no,'aria-label':c.n},pic(c,ratio(c))),h('div.muhua',{},h('h3',{},c.n),c.pl?h('p.shui',{},c.pl):null,d?talk(d):null,h('p.mudo',{},h('a.go',{href:'#/'+no},D.x[no]?c.do:'走近看看'))))}
@@ -598,7 +630,7 @@ zhong(){title('众生');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'众�
  kuai('zi','认得字，未必认得意思','',men([['zi','r','一个字，三家说','兽人的专用字'],['wo','o','敲十七家的门','各回各的窝'],['A21','g',C.A21.do,'译人'],['A9','y',C.A9.do,'萤火虫人']])),
  kuai('ming','到窗口办一张身份证','',idcardBox()))]},
 cheng(){title('城和家');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'城和家'),h('p',{},'从天舟往下走，经过火星、月球和屋顶，一直走到水底。每一层都住着人。'),jump([...GAO.map((g,i)=>['g'+i,g[0]]),['wo','一栋楼']]))),
- h('div.gao',{},GAO.map((g,i)=>h('section.ceng',{id:'k-g'+i,style:`background:linear-gradient(${g[2]} 72%,${(GAO[i+1]||g)[2]});color:${g[3]}`},h('div.wrap',{},h('div.head',{},h('h2',{},g[0]),h('span',{},g[1])),strip(g[4]))))),
+ h('div.gao',{},GAO.map((g,i)=>h('section.ceng',{id:'k-g'+i,style:`background:linear-gradient(${g[2]} 72%,${(GAO[i+1]||g)[2]});color:${g[3]}`},h('div.wrap',{},h('div.head',{},h('h2',{},g[0]),h('span',{},g[1])),i?null:zoumen(),strip(g[4]))))),
  h('div.wrap',{},kuai('wo','各回各的窝','从山上看到水底，点一家',building('树')))]},
 keji(){title('科技');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'科技'),h('p',{},'字和人投到眼前，人站着不动，景物自行到来。还有一个每天早上按一下的小按钮。'),jump([['ji','六样东西'],['tou','投几个字'],['guan','体验馆'],['deng','一栋楼的灯']])),
  kuai('ji','六样东西','',qun(JI)),
@@ -616,6 +648,71 @@ tai(){title('台上');return [h('div.tai',{},h('div.wrap',{},h('div.intro',{},h(
  h('div.wrap',{},TAI.map(([n,a,l],i)=>kuai('t'+i,n,'',mu(a),strip(l))),
  kuai('shou','替牠喊一声','',h('div.do.c-k',{style:'margin-top:0'},halves(X.hold(D.x.A12),'hold'))),h('p.into',{style:'margin-top:50px'},'进入材料'),mats(['猫女之舞','招领登记簿','拟人魂','化石，又一层','唱旦角的那位'].filter(t=>D.read[t])))]}
 });
+/* 落地以后：一根年份的轴，一张会跟着变的线路图 */
+const XIN=D.cards.filter(c=>c.sec==='xin').map(c=>c.no);
+const NB={2306:'B174',2307:'B167',2310:'B168',2322:'B170',2330:'B169',2336:'B175',2370:'B172',2399:'B166',2400:'B177'};
+const LUC={1:'#d8402a',2:'#2468b8',3:'#22875a',4:'#a4570c'},LUN={1:'苏沈线',2:'禹衡线',3:'通海线',4:'环山线'};
+function luxian(y0){
+ const U=SI.lu,Y=U.nb.map(r=>+r[0]),PO={},ON={},HX=[];
+ for(const k in U.l)U.l[k].forEach(([a,x,y])=>{if(a==='.')return;if(a==='H')HX.push([x,y]);else PO[a]=PO[a]||[x,y];(ON[a]=ON[a]||[]).push(+k)});
+ for(const a in ON)ON[a]=[...new Set(ON[a])];
+ PO.H=[HX.reduce((s,p)=>s+p[0],0)/HX.length,HX[0][1]];
+ const nm=(a,y)=>a==='H'?(y<2400?'天船边':'更新城'):a==='郑和'?(y<2400?'郑和村':'郑和港'):a+(y<2400?'村':'镇'),st=k=>U.l[k].map(q=>q[0]).filter(a=>a!=='.');
+ const s=sv('svg',{viewBox:'34 56 700 800',class:'luxian',role:'group','aria-label':'公共汽车线路图，每一站都能点'}),gr=sv('g',{}),gh=sv('g',{}),gt=sv('g',{}),go2=sv('g',{});
+ s.append(sv('path',{d:'M548 56L640 148H716V262L734 280V56Z',class:'hai'}),...[[560,800],[600,770],[640,790],[520,820],[480,800],[690,780],[660,830],[610,825],[560,845],[700,740],[430,835],[300,820],[250,800],[340,845],[200,835]].map(([x,y])=>sv('path',{d:`M${x-13} ${y}l10 -16 6 8 5 -6 9 14`,class:'shan'})),gr,go2,gh,gt);
+ const T=(x,y,t,a)=>{const e=sv('text',{x,y,...a});e.textContent=t;return e};s.append(T(680,100,'海',{class:'haizi','text-anchor':'middle'}));
+ s.append(T(PO.卓玛[0]+13,PO.卓玛[1]+5,'山口',{class:'dibiao'}),T(PO.买逊[0],PO.买逊[1]-13,'井',{class:'dibiao','text-anchor':'middle'}));
+ const path=p=>'M'+p.map(q=>q[1]+' '+q[2]).join('L'),cut=(k,a,b)=>{const l=U.l[k],i=l.findIndex(q=>q[0]===a),j=l.findIndex(q=>q[0]===b);return l.slice(Math.min(i,j),Math.max(i,j)+1)};
+ const L=(d,c,a={})=>sv('path',{d,class:c,...a});
+ const zai=(r,d)=>+(U.nb.find(q=>r.test(q[1]))||[d])[0],QT=zai(/四路车全线通车/,2342),T3=zai(/1、2、3号线通车/,2392),T4=zai(/4号线通车/,2398);   /* 年份照年表现读 */
+ let yr=2400,from=null,sel='H',ti=null;
+ const pan=h('div.lupan',{'aria-live':'polite'}),big=h('b.nianshu',{}),say=h('div.luhua',{'aria-live':'polite'});
+ const r=h('input',{type:'range',min:0,max:Y.length-1,value:0,'aria-label':'船历的年份',oninput:()=>{stop();nian(+r.value)}});
+ const nx=h('button.pill',{type:'button',onclick(){stop();nian(Math.min(Y.length-1,+r.value+1))}},'下一年'),pv=h('button.pill',{type:'button',onclick(){stop();nian(Math.max(0,+r.value-1))}},'上一年');
+ const pl=h('button.go',{type:'button',onclick(){if(ti)return stop();if(+r.value===Y.length-1)nian(0);pl.textContent='停';ti=setInterval(()=>{const i=+r.value+1;nian(i);if(i>=Y.length-1)stop()},2600)}},'从头放一遍');
+ const stop=()=>{clearInterval(ti);ti=null;pl.textContent='从头放一遍'};off.push(stop);
+ /* 点站 */
+ const dots={};
+ const lead={};for(const k in U.l)U.l[k].forEach((q,i)=>{const a=q[0];if(a==='.'||lead[a])return;const l=U.l[k],p=l[i-1]||q,n=l[i+1]||q;lead[a]=Math.abs(n[1]-p[1])>Math.abs(n[2]-p[2])*1.6?'d':'r'});
+ Object.assign(lead,{苏轼:'l',沈望:'l',荀子:'d',大禹:'d',语棠:'r',应山:'l',见素:'r',屈原:'r',郑和:'l',湘云:'l',袁方:'l',汪渡:'l',一苇:'l',复礼:'l',苗晚:'l',延年:'l',知春:'u',越枝:'d',日新:'u',小妙:'d',雷震:'l',应声:'l',卓玛:'l',舒宁:'d',张衡:'d',半夜:'rd',沈括:'l',景蓝:'rd',仙姑:'u',温故:'u',知新:'d',有余:'u',采和:'d',拐李:'l',有福:'u',来晚:'u'});
+ for(const a in PO){const [x,y]=PO[a],H=a==='H',X=ON[a].length>1,w=lead[a],g=sv('g',{class:'lz'+(X?' lzx':'')+(H?' lzH':''),tabindex:'0',role:'button'});
+  const t=T(...({r:[x+12,y+5],l:[x-12,y+5],d:[x,y+24],u:[x,y-12],rd:[x+9,y+22]}[H?'l':w]),'',{'text-anchor':H?'end':w==='l'?'end':w==='d'||w==='u'?'middle':'start'});if(H){t.setAttribute('x',x-26);t.setAttribute('y',y+30)}
+  g.append(sv('circle',{cx:x,cy:y,r:17,class:'an'}),H?sv('rect',{x:x-21,y:y-13,width:42,height:26,rx:13,class:'d'}):sv('circle',{cx:x,cy:y,r:X?7.5:5,class:'d'}),t);
+  g.addEventListener('click',()=>dian(a));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dian(a)}});dots[a]=[g,t];gt.append(g)}
+ const cj=sv('g',{class:'lz mei',tabindex:'0',role:'button','aria-label':'仓颉村'},sv('path',{d:`M116 84L${PO.大禹[0]} ${PO.大禹[1]}`,class:'mei0'}),sv('circle',{cx:116,cy:84,r:17,class:'an'}),sv('circle',{cx:116,cy:84,r:5,class:'d'}),T(128,89,'仓颉',{}));cj.addEventListener('click',()=>dian('仓颉'));cj.addEventListener('keydown',e=>{if(e.key==='Enter')dian('仓颉')});gt.append(cj);
+ /* 从一站到一站：四条线最多换一次 */
+ function lu(a,b){let best=null;const leg=(k,p,q)=>{const l=st(k);return Math.abs(l.indexOf(p)-l.indexOf(q))},put=(n,x)=>{const c=n+(x.length-1)*3;if(!best||c<best.c)best={c,n,x}};
+  for(const k of ON[a]){if(ON[b].includes(k))put(leg(k,a,b),[[k,a,b]]);for(const j of ON[b])if(j!==k)for(const m in ON)if(m!==a&&m!==b&&ON[m].includes(k)&&ON[m].includes(j))put(leg(k,a,m)+leg(j,m,b),[[k,a,m],[j,m,b]])}return best}
+ const tag=k=>h('span.luhao',{style:'background:'+LUC[k]},k+'路');
+ function dian(a){sel=a;if(from&&from!==a&&a!=='仓颉'){const p=lu(from,a);gh.replaceChildren(...p.x.map(([k,x,y])=>L(path(cut(k,x,y)),'liang',{stroke:LUC[k]})));s.classList.add('zoulu');
+   pan.replaceChildren(h('h3',{},nm(from,yr)+'到'+nm(a,yr)),h('ol.lubu',{},p.x.map(([k,x,y])=>h('li',{},tag(k),nm(x,yr)+'上车，'+nm(y,yr)+(y===a?'到了':'换车')))),h('p',{},`一共${p.n}站，`+(p.x.length>1?'换一次车。':'不用换车。')),h('p.shui',{},'一路一辆车，错过了，下一趟是几天以后。'),h('button.pill',{type:'button',onclick(){from=null;dian(a)}},'换一段'));mark([from,a]);from=null;return}
+  gh.replaceChildren();s.classList.remove('zoulu');mark([a]);
+  if(a==='仓颉'){pan.replaceChildren(h('h3',{},yr<2400?'仓颉村':'仓颉镇'),h('p',{},'过了大禹村，就没有路了。'),h('p',{},yr>=2399?'一百零八村，末一村通了电。':'最远的一村，没有车到。'));return}
+  const wk=U.w[a],c={沈望:'B171',郑和:'B169',宋江:'B174',念北:'B170',严缝:'B170',学森:'B175',H:yr<2400?'B113':'B177',苏轼:'B168',应声:'B176'}[a];
+  pan.replaceChildren(...[h('h3',{},nm(a,yr)),h('p.luhaos',{},ON[a].map(k=>h('span',{},tag(k),LUN[k]))),
+   ON[a].length>1?h('p',{},ON[a].length===4?'四条线都到这里。':'换乘站。'):null,
+   {卓玛:h('p',{},'村子守着山口，运货的车也开到这里。'),买逊:h('p',{},'站边有一口井。')}[a]||null,
+   ...(wk?wk.map(([v,d])=>h('p',{},`下车再走${'一二三'[d-1]}天，到${v}${yr<2400?'村':'镇'}。`)):[]),
+   h('p',{},h('button.go',{type:'button',onclick(){from=a;s.classList.add('dengche');pan.replaceChildren(h('h3',{},'从'+nm(a,yr)+'出发'),h('p',{},'再点一站，看怎么走。'))}},'从这里上车')),
+   c&&C[c]&&c!==NB[yr]?h('div.lutu1',{},tile(C[c])):null].filter(Boolean))}
+ const mark=l=>{s.classList.remove('dengche');for(const a in dots)dots[a][0].classList.toggle('xuan',l.includes(a))};
+ function nian(i){r.value=i;yr=Y[i];const q=U.nb[i];big.textContent=yr;r.setAttribute('aria-valuetext','船历'+yr+'年');pv.disabled=!i;nx.disabled=i===Y.length-1;
+  say.replaceChildren(...[h('p',{},q[1].replace(/。?$/,'。')),q[2]?h('p.xinci',{},h('span.shui',{},'从此多了的话'),q[2].split('，').map(w=>h('b',{},w))):null].filter(Boolean));
+  const all=yr>=QT,g=[];for(const k of [4,3,2,1]){const l=U.l[k],c=LUC[k];g.push(L(path(l),all?'lu':'lu xu',{stroke:all?c:'#cfc6ca'}));if(yr>=(k<4?T3:T4))g.push(L(path(l),'tie'))}
+  if(!all){if(yr>=2310)g.push(L(path(cut(1,'H','沈望')),'lu',{stroke:LUC[1]}));if(yr>=2316)g.push(L(path(cut(3,'H','郑和')),'huo',{stroke:LUC[3]}));if(yr>=2322){g.push(L(path(cut(4,'念北','严缝')),'lu',{stroke:LUC[4]}))}}
+  gr.replaceChildren(...g);
+  s.classList.toggle('youdian',yr>=2378);s.classList.toggle('zao',!all);cj.classList.toggle('dl',yr>=2399);
+  for(const a in dots){dots[a][1].textContent=a==='H'||a==='郑和'?nm(a,yr):a;dots[a][0].setAttribute('aria-label',nm(a,yr));const on=all||a==='H'||yr>=2310&&cut(1,'H','沈望').some(q=>q[0]===a)||yr>=2316&&a==='郑和'||yr>=2322&&(a==='念北'||a==='严缝');dots[a][0].classList.toggle('dan',!on)}
+  go2.replaceChildren(...(yr===2330?[sv('path',{d:'M640 96h44l-9 15h-27ZM660 92V64l18 24Z',class:'chuan'})]:[]));
+  const c=NB[yr];if(c&&C[c])say.append(h('div.lutu1',{},tile(C[c])));if(!from){gh.replaceChildren();s.classList.remove('zoulu');dian(sel)}}
+ const i0=Y.indexOf(+y0);nian(i0<0?Y.length-1:i0);
+ return h('div.lubox',{},h('div.luyou',{},h('p.shui',{},'船历'),big,h('div.gun',{},r),h('div.chips.hui',{},pl,pv,nx),say),h('div.luzuo',{},s),pan)}
+P.xin=y=>{title('落地以后');return [h('div.wrap',{},h('div.intro',{},h('h1',{},'落地以后'),h('p',{},'先有路，再有铁和机器，再有电，最后有芯片。从落地到更新元年，一共94年。'),jump([['lu','年份和线路图'],['jing','他们那几天'],['ge','各项到了哪里']])),
+ kuai('lu','四路公共汽车','拨一拨年份，点一点车站',luxian(y)),
+ kuai('jing','他们那几天','',mu('B174'),strip(['B113','B106',...XIN.filter(n=>n!=='B174')])),
+ kuai('ge','更新元年，各项到了哪里','先猜相当于地球上的哪一年，再翻开',h('div.do.c-o',{style:'margin-top:0'},flips(SI.lu.xm.map(r=>[r[0],r[2],r[1]])))))]};
+/* 走进天舟：另一页，十六处景，能走 */
+const zoumen=()=>h('a.zoumen',{href:'zou/'},pic(C.B104,null),h('span',{},h('b',{},'天舟走一走'),h('small',{},'十六处，推开门就到下一处')));
 const idcardBox=()=>h('div.do.c-g',{style:'margin-top:0'},idcard());
 P.ti=(old=>()=>{title('体验');const T={说:['A1','A11','A18','A19','A22','A7'],看:['B1','B5','B4','B12','B14','B35','B43'],听:['B16','A13','A4','A17','B15'],猜:['A2','A5','A8','A10','A21','A20','B69','B23'],办:[['wen','b','跟AI赶一篇稿子','协作文言'],['fan','b','托AI办一件事','返话'],['ming','g','办一张身份证','姓什么？'],['B32','b','到窗口报一报','单飞，双飞，群飞'],['A23','g','把桌椅拿掉','传统班和混合班'],['wo','o','敲十七家的门','各回各的窝'],['zi','r','一个字，三家说','兽人的专用字']]};
  const mk=k=>typeof k==='string'?[k,C[k].c,C[k].do,C[k].n]:k,ks=Object.keys(T);
@@ -625,7 +722,7 @@ P.ti=(old=>()=>{title('体验');const T={说:['A1','A11','A18','A19','A22','A7']
 P.card=(old=>no=>{const v=old(no);if(/^B[56789]$/.test(no))return v;
  const c=C[no],p=D.caps[no],y=YEAR[no],used=new Set([no]),pick=l=>{const r=l.filter(n=>has(n)&&!used.has(n)).slice(0,6);r.forEach(n=>used.add(n));return r};
  const same=p?pick(D.cards.filter(q=>D.caps[q.no]&&D.caps[q.no].m.some(m=>p.m.includes(m))).map(q=>q.no)):[];
- const g=[...QUN.map(q=>[q[1],[q[3],...q[4]]]),...JI.map(q=>[q[1],[q[3],...q[4]]]),...GAO.map(q=>[q[0],q[4]]),['台上',[...TAISET]]].find(q=>q[1].includes(no));
+ const g=[...QUN.map(q=>[q[1],[q[3],...q[4]]]),...JI.map(q=>[q[1],[q[3],...q[4]]]),...GAO.map(q=>[q[0],q[4]]),['台上',[...TAISET]],['落地以后',XIN]].find(q=>q[1].includes(no));
  const gi=g?g[1].indexOf(no):0,near=g?pick([...g[1].slice(gi+1),...g[1].slice(0,gi)]):[],yr=y?pick(D.cards.filter(q=>YEAR[q.no]&&Math.abs(YEAR[q.no]-y)<3).map(q=>q.no)):[],ws=words(no);
  const T=[['同一话里',same,''],[g?g[0]:'',near,''],[y?y+'年前后':'',yr,y?'nian/'+Math.max(2035,Math.min(2080,Math.floor(y/5)*5)):'']].filter(t=>t[1].length);
  if(!T.length&&!ws.length)return v;
@@ -638,15 +735,15 @@ P.home=(old=>()=>{const v=old(),w=v[0],s=[...w.children];
  const lan=h('section.part',{},h('h2',{style:'margin-bottom:22px'},'从哪里看起'),h('div.lan',{},LAN.map(([k,n,b,no,c])=>h('a.c-'+c,{href:'#/'+k},pic(C[no],1.25),h('b',{},n),h('small',{},b)))));
  const nz=h('section.part',{},h('div.head',{},h('h2',{},'今年是哪一年'),h('a',{href:'#/nian'},'一站一站走')),zhou(2040,1));
  const find1=t=>s.find(e=>e.querySelector('h2')&&e.querySelector('h2').textContent===t);
- [find1('众生'),find1('科技')].forEach(e=>e&&e.remove());s[0].after(lan);const kid=find1('跟两个孩子说句话');kid.after(nz);w.append(find1('他们的话，书里还有很多'));return v})(P.home);
+ [find1('众生'),find1('科技')].forEach(e=>e&&e.remove());s[0].after(lan);const kid=find1('跟两个孩子说句话');kid.after(nz);lan.after(h('section.part',{},h('div.head',{},h('h2',{},'上船看看'),h('a',{href:'#/cheng'},'再看别的城和家')),zoumen()));w.append(find1('他们的话，书里还有很多'));return v})(P.home);
 
 function route(){
  off.forEach(f=>f());off=[];
  const k=decodeURIComponent(location.hash.replace(/^#\/?/,''))||'home';
- const sec=C[k]?(TAISET.has(k)?'tai':C[k].sec):/^wo/.test(k)?'cheng':/^nian/.test(k)?'nian':k.startsWith('ci/')?'shuo':({zi:'zhong',ming:'zhong',fan:'shuo'})[k]||k;
+ const sec=C[k]?(TAISET.has(k)?'tai':C[k].sec):/^wo/.test(k)?'cheng':/^nian/.test(k)?'nian':/^xin/.test(k)?'xin':k.startsWith('ci/')?'shuo':({zi:'zhong',ming:'zhong',fan:'shuo'})[k]||k;
  const hua=k.startsWith('hua/')&&D.read[k.slice(4)]?k.slice(4):'';
  const wk=k.startsWith('wo/')?k.slice(3):'';
- const v=k.startsWith('nian/')?P.nian(k.slice(5)):k.startsWith('ci/')?P.shuo(k.slice(3)):wk?P.wo(wk):hua?P.hua(hua):C[k]?P.card(k):(['zhong','keji','cheng','ti','wo','zi','ming','fan','wen','nian','shuo','tai'].includes(k)?P[k]():P.home());
+ const v=k.startsWith('xin/')?P.xin(k.slice(4)):k.startsWith('nian/')?P.nian(k.slice(5)):k.startsWith('ci/')?P.shuo(k.slice(3)):wk?P.wo(wk):hua?P.hua(hua):C[k]?P.card(k):(['zhong','keji','cheng','ti','wo','zi','ming','fan','wen','nian','shuo','tai','xin'].includes(k)?P[k]():P.home());
  main.replaceChildren(...v.flat(9).filter(Boolean));
  document.querySelectorAll('.top nav a,.xiazai').forEach(a=>a.getAttribute('href')==='#/'+sec?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  scrollTo({top:0,behavior:'instant'});if(k.startsWith('ci/')){const e=document.getElementById('k-wang');scrollTo({top:e.getBoundingClientRect().top+scrollY-top0(),behavior:'instant'})}if(k==='shu')document.getElementById('shu').scrollIntoView({behavior:'instant'});if(route.n)main.focus({preventScroll:true});route.n=(route.n||0)+1}
