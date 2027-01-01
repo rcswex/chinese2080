@@ -60,7 +60,7 @@ html.shu,.shu body{height:auto;min-height:100%;overflow:visible}.shu body{displa
 </style></head><body>
 <main id="tai" aria-label="天舟里的景，可以拖动"><canvas id="hua" aria-hidden="true"></canvas><img id="tu1" alt=""></main>
 <nav id="men" aria-label="可以去的地方"></nav>
-<header id="shang"><h1 id="ming" aria-live="polite"></h1><a class="kai" id="hui" href="../#/cheng">回网站</a><button class="kai" id="qian" aria-pressed="false">深浅</button><button class="kai" id="shao" aria-pressed="false">减少动态</button></header>
+<header id="shang"><h1 id="ming" aria-live="polite"></h1><a class="kai" id="hui" href="../#/cheng">回网站</a><button class="kai" id="qian" aria-pressed="true">深浅</button><button class="kai" id="shao" aria-pressed="false">减少动态</button></header>
 <footer id="xia"><div id="hua1"></div><nav id="lu" aria-label="从船头到船尾"></nav></footer>
 <div id="shou" role="status"></div>
 <script>
@@ -85,9 +85,8 @@ const DI=[
 ['xin','辛舱','B106',[['geng','回庚舱','0.42','0.4'],['duo','回船头舵舱','0.95','0.15']]]].map(d=>({id:d[0],n:d[1],t:d[2],m:d[3].map(m=>({to:m[0],n:m[1],x:+m[2],y:+m[3]}))}));
 const D=Object.fromEntries(DI.map(d=>[d.id,d])),$=i=>document.getElementById(i),tai=$('tai'),cv=$('hua');
 const Q0=.16,PQ=Q0+(1-Q0)*.35;let XIE=.12;                          /* 最远处的深浅；站定时往里走多少 */
-/* 苹果的浏览器曾把这种图画花成一条条横线。没有把握的机器先看平面图，走动照旧；想看深浅，自己按一下，画得不对会自动退回 */
-const WK=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome\//.test(navigator.userAgent);
-let shao=matchMedia('(prefers-reduced-motion: reduce)').matches,shen=!WK,huai=false,gl=null,P,U,W=1,H=1,shu=false,cur=null,zou=false,raf=0;
+/* 默认看深浅；画完自检，画得不对自动退回平面图，走动照旧 */
+let shao=matchMedia('(prefers-reduced-motion: reduce)').matches,shen=true,huai=false,gl=null,P,U,W=1,H=1,shu=false,cur=null,zou=false,raf=0;
 const s={x:.5,y:.5,t:XIE,ox:0,oy:0},g={x:.5,y:.5,t:XIE,ox:0,oy:0},r={};
 let tex={};const du={};
 const FS=`precision highp float;varying vec2 v;uniform sampler2D A,B;uniform vec2 vis,cam,off;uniform float t,mo;const float Q0=${Q0};
@@ -119,7 +118,7 @@ function zijian(k,f){const v=vis(k);gl.activeTexture(gl.TEXTURE0);gl.bindTexture
  return window.CHA=d/n,d/n<14}
 const zhuang={};
 async function zb(k){const a=zhuang[k]=zhuang[k]||jia(TU[k][0]).then(i=>{du[k]={ar:i.naturalWidth/i.naturalHeight};return i});const im=await a;
- if(!li()||tex[k])return;try{const e=await jia(TU[k][1]),f=xiangsu(im),g=xiangsu(e);if(!li()||tex[k])return;Object.assign(du[k],g);tex[k]=[f,g].map(q=>tie(gl.createTexture(),q));if(gl.getError()||!zijian(k,f))throw 0;if(cur&&!zou)hua(cur.t)}catch(e){console.warn('深浅画不对，改看平面图');tuihui();ping()}}
+ if(!li()||tex[k])return;try{const e=await jia(TU[k][1]),f=xiangsu(im),g=xiangsu(e);if(!li()||tex[k])return;if([f,g].some(q=>!q.b[3]||!q.b[q.b.length-1]))throw 0;Object.assign(du[k],g);tex[k]=[f,g].map(q=>tie(gl.createTexture(),q));if(gl.getError()||!zijian(k,f))throw 0;if(cur&&!zou)hua(cur.t)}catch(e){console.warn('深浅画不对，改看平面图');tuihui();ping()}}
 /* 屏上看得见图的多大一块；竖屏只看得见当中一截，左右可以转头 */
 function vis(k){const a=du[k].ar,b=W/H;return b>a?[1,a/b]:[b/a,1]}
 const shendu=(k,x,y)=>{const o=du[k];if(!o.b)return .35;const i=(Math.min(o.h-1,y*o.h|0)*o.w+Math.min(o.w-1,x*o.w|0))*4;return o.b[i]/255};

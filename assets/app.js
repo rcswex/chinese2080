@@ -29,12 +29,11 @@ function find(no){
 const clean=s=>s.replace(/[：，。]$/,'');
 /* 单张图也有深浅：鼠标移到哪边，或者手指划过，近处远处错开一点点。没有深浅图、系统关了动态、机器画不了，都是原来那张平的 */
 const QIAN=new Set(D.shen||[]);let qianku=null;
-/* 苹果的浏览器上，这种图画花过，没有把握，只看平面图 */
-const WK=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome\//.test(navigator.userAgent);
 const xiangsu=im=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);return{w:c.width,h:c.height,b:x.getImageData(0,0,c.width,c.height).data}};
 function qianjing(box,img,no){
- if(!QIAN.has(no)||LOCAL||WK||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const d=new Image;d.onload=()=>img.decode().catch(()=>0).then(()=>{if(!box.isConnected)return;
+ if(!QIAN.has(no)||LOCAL||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const zai=u=>new Promise((y,n)=>{const i=new Image;i.onload=()=>y(i);i.onerror=n;i.src=u}); /* 另取一份来画：页上那一张是边看边解的，苹果上取出来会是空的 */
+ Promise.all([zai(img.src),zai('shen/'+no+'.webp')]).then(pair=>{if(!box.isConnected)return;
   try{if(!qianku){const cv=h('canvas.qian',{'aria-hidden':'true'}),gl=cv.getContext('webgl',{antialias:false});if(!gl)return;
    const P=gl.createProgram(),c=(k,x)=>{const o=gl.createShader(k);gl.shaderSource(o,x);gl.compileShader(o);gl.attachShader(P,o)};
    c(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x,-a.y)*.5;gl_Position=vec4(a,0.,1.);}');
@@ -47,7 +46,7 @@ for(int i=0;i<4;i++){float m=(lo+hi)*.5;if(texture2D(B,at(m)).r>=m)lo=m;else hi=
    const U=Object.fromEntries(['A','B','vis','off','z'].map(k=>[k,gl.getUniformLocation(P,k)]));gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);
    const T=[0,1].map(i=>{const o=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,o);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);return i});
    cv.addEventListener('webglcontextlost',()=>{cv.remove();qianku=null});qianku={cv,gl,U,T}}
-  const {cv,gl,U}=qianku,F=[img,d].map(xiangsu);F.forEach((f,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,f.w,f.h,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(f.b.buffer))});
+  const {cv,gl,U}=qianku,F=pair.map(xiangsu);if(F.some(f=>!f.b[3]||!f.b[f.b.length-1])){cv.remove();qianku=null;return}F.forEach((f,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,f.w,f.h,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(f.b.buffer))});
   /* 自检：平着画一遍，跟原图逐点比，差得多就不用 */
   cv.width=320;cv.height=180;gl.viewport(0,0,320,180);gl.uniform2f(U.vis,1,1);gl.uniform2f(U.off,0,0);gl.uniform1f(U.z,0);gl.drawArrays(gl.TRIANGLES,0,3);
   {const c=document.createElement('canvas');c.width=320;c.height=180;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0);const q=x.getImageData(0,0,320,180).data,f=F[0];let s=0,n=0;
@@ -62,8 +61,7 @@ for(int i=0;i<4;i++){float m=(lo+hi)*.5;if(texture2D(B,at(m)).r>=m)lo=m;else hi=
   const dong=e=>{const q=box.getBoundingClientRect();to[0]=Math.max(-1,Math.min(1,(e.clientX-q.left)/q.width*2-1));to[1]=Math.max(-1,Math.min(1,(e.clientY-q.top)/q.height*2-1));to[2]=1;cv.style.opacity=1;raf||(raf=requestAnimationFrame(hua))},
    ping=()=>{to.fill(0);raf||(raf=requestAnimationFrame(hua))};
   cv.style.opacity=0;img.after(cv);box.addEventListener('pointermove',dong);for(const k of ['pointerleave','pointercancel','pointerup'])box.addEventListener(k,e=>(k!=='pointerup'||e.pointerType!=='mouse')&&ping())
-  }catch(e){}});
- d.src='shen/'+no+'.webp'}
+  }catch(e){}}).catch(()=>0)}
 function pic(c,ar,eager){
  const q=c.big||c.n,n=[...q].length,box=h('div.pic.c-'+c.c,{style:ar?`--ar:${ar}`:''},
   h('div.slot',{},h('i',{'aria-hidden':'true'},'＊'),h('q',{class:n>16?'s':n>8?'m':''},segs(q))),h('div.slot',{style:'display:block;padding:0'},h('small',{},'图还在画')));
